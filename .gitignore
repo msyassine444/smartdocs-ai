@@ -1,0 +1,17 @@
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+.env
+.env.*
+server/.env
+server/.env.*
+!.env.example
+!server/.env.example
+*.pem
+*.key
+*.p12
+*.log
+.vercel
+coverage
+.DS_Store
