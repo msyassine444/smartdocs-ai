@@ -43,6 +43,7 @@ const copy = {
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [registerMode, setRegisterMode] = useState(false);
@@ -112,7 +113,7 @@ export default function App() {
       const endpoint = registerMode ? "/auth/register" : "/auth/login";
       const result = await api<{ token?: string; user?: User; verificationRequired?: boolean; message?: string }>(
         endpoint,
-        { method: "POST", body: JSON.stringify({ email: email.trim(), password, ...(registerMode ? { name: email.split("@")[0] } : {}) }) }
+        { method: "POST", body: JSON.stringify({ email: email.trim(), password, ...(registerMode ? { name: name.trim() } : {}) }) }
       );
       if (result.verificationRequired || !result.token) {
         setError(result.message || "تحقق من بريدك الإلكتروني ثم سجّل الدخول.");
@@ -200,6 +201,7 @@ export default function App() {
         <View style={styles.authCard}>
           <Text style={styles.heading}>{registerMode ? copy.register : copy.login}</Text>
           <Text style={styles.muted}>ادخل إلى مساحة مستنداتك الآمنة.</Text>
+          {registerMode ? <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} style={styles.input} placeholder="اسمك الكامل" /></> : null}
           <Text style={styles.label}>{copy.email}</Text>
           <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="name@example.com" textAlign="left" />
           <Text style={styles.label}>{copy.password}</Text>
