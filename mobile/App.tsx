@@ -457,7 +457,7 @@ export default function App() {
                 <View style={styles.chatHead}>
                   <Pressable onPress={() => setTab("documents")}><Text style={styles.backLink}>› المستندات</Text></Pressable>
                   <Text numberOfLines={1} style={styles.cardTitle}>{selected.originalName}</Text>
-                  <View style={styles.chatActions}><Pressable style={styles.secondaryButton} onPress={() => sendQuestion("summarize")} disabled={busy}><Text style={styles.secondaryText}>{copy.summarize}</Text></Pressable><Pressable style={styles.secondaryButton} onPress={openPreview} disabled={busy}><Text style={styles.secondaryText}>معاينة النص</Text></Pressable><Pressable style={styles.secondaryButton} onPress={clearChatHistory} disabled={busy}><Text style={styles.secondaryText}>مسح المحادثة</Text></Pressable><Pressable style={styles.secondaryButton} onPress={() => { setRenameName(selected.originalName); setRenameVisible(true); }} disabled={busy}><Text style={styles.secondaryText}>إعادة تسمية</Text></Pressable><Pressable style={styles.deleteChip} onPress={confirmDeleteDocument} disabled={busy}><Text style={styles.deleteChipText}>حذف</Text></Pressable></View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chatActions}><View style={styles.chatActionsInner}><Pressable style={styles.secondaryButton} onPress={() => sendQuestion("summarize")} disabled={busy}><Text style={styles.secondaryText}>{copy.summarize}</Text></Pressable><Pressable style={styles.secondaryButton} onPress={openPreview} disabled={busy}><Text style={styles.secondaryText}>معاينة النص</Text></Pressable><Pressable style={styles.secondaryButton} onPress={clearChatHistory} disabled={busy}><Text style={styles.secondaryText}>مسح المحادثة</Text></Pressable><Pressable style={styles.secondaryButton} onPress={() => { setRenameName(selected.originalName); setRenameVisible(true); }} disabled={busy}><Text style={styles.secondaryText}>إعادة تسمية</Text></Pressable><Pressable style={styles.deleteChip} onPress={confirmDeleteDocument} disabled={busy}><Text style={styles.deleteChipText}>حذف</Text></Pressable></View></ScrollView>
                 </View>
                 <ScrollView style={styles.messageScroll} contentContainerStyle={styles.messageList}>
                   {messages.length === 0 && <View style={styles.emptyChat}><Text style={styles.emptyIcon}>✦</Text><Text style={styles.cardTitle}>ابدأ بسؤال عن المستند</Text><Text style={styles.muted}>الإجابات تستند إلى محتوى الملف مع مصادر الصفحات.</Text></View>}
@@ -573,7 +573,8 @@ const styles = StyleSheet.create({
   documentInfo: { flex: 1, gap: 6, minWidth: 0 },
   chevron: { fontSize: 25, color: "#A5A7AF" },
   chatHead: { gap: 11, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: "#E5E5EA" },
-  chatActions: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", gap: 8 },
+  chatActions: { paddingRight: 6 },
+  chatActionsInner: { flexDirection: "row", alignItems: "center", gap: 8 },
   deleteChip: { paddingHorizontal: 14, paddingVertical: 10, backgroundColor: "#FCE9E7", borderRadius: 14 },
   deleteChipText: { color: "#C4473A", fontSize: 12, fontWeight: "800" },
   modalBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, backgroundColor: "rgba(20,22,28,0.42)", justifyContent: "center", padding: 18 },
