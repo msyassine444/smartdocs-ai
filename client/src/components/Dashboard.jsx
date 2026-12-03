@@ -1,4 +1,4 @@
-import { FileText, HardDrive, Cpu, Sparkles, Clock, Plus, LifeBuoy, ArrowUpRight } from "lucide-react";
+import { FileText, HardDrive, Cpu, Sparkles, Clock, Plus, ArrowUpRight } from "lucide-react";
 
 function formatBytes(bytes) {
   const b = Number(bytes) || 0;
@@ -14,7 +14,6 @@ export default function Dashboard({
   activity,
   onUploadClick,
   onOpenPricing,
-  onOpenSupport,
   onSelectDoc
 }) {
   const isEn = lang === "en";
@@ -39,18 +38,10 @@ export default function Dashboard({
       <div className="dash-head">
         <div>
           <h1>{isEn ? `Welcome, ${user.name}` : `مرحباً، ${user.name}`}</h1>
-          <p className="muted" style={{ margin: "4px 0 0" }}>
-            {isEn
-              ? "Overview of your documents, storage, AI usage, and subscription."
-              : "ملخص حسابك، المستندات، مساحة التخزين، واستهلاك الذكاء الاصطناعي."}
-          </p>
+          
         </div>
 
         <div className="dash-head-actions">
-          <button type="button" className="toolbar-btn" onClick={onOpenSupport}>
-            <LifeBuoy size={15} />
-            {isEn ? "Support & Team" : "الدعم والفريق"}
-          </button>
           <button type="button" className="primary" onClick={onUploadClick}>
             <Plus size={16} />
             {isEn ? "Upload Document" : "رفع مستند"}
