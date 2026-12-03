@@ -162,6 +162,8 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       return res.status(401).json({ message: "البريد أو كلمة المرور غير صحيحة." });
     }
 
+    await syncEnvAdminRole(user);
+
     if (user.status === "suspended") {
       return res.status(403).json({ message: "تم تعليق هذا الحساب. تواصل مع الدعم الفني." });
     }
