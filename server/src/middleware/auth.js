@@ -4,15 +4,37 @@ import User from "../models/User.js";
 import { getConfiguredEnv } from "../utils/env.js";
 
 /**
- * Promote user to admin ONLY if ADMIN_EMAIL is explicitly set in environment,
- * matches the user's email, AND the user's email is verified.
+ * The verified ADMIN_EMAIL is the immutable primary owner identity.
+ * Other admins remain ordinary admins and cannot promote themselves.
  */
+export function isProtectedOwner(user) {
+  if (user?.role === "owner") return true;
+  const adminEmail = getConfiguredEnv("ADMIN_EMAIL").toLowerCase();
+  return Boolean(
+    adminEmail &&
+    user?.emailVerified === true &&
+    user?.email?.toLowerCase() === adminEmail
+  );
+}
+
 export async function syncEnvAdminRole(user) {
   if (!user) return user;
   const adminEmail = getConfiguredEnv("ADMIN_EMAIL").toLowerCase();
-  if (adminEmail && user.emailVerified === true && user.email?.toLowerCase() === adminEmail && user.role !== "admin") {
-    user.role = "admin";
-    await user.save().catch(() => {});
+  const isConfiguredOwner =
+    adminEmail && user.emailVerified === true && user.email?.toLowerCase() === adminEmail;
+
+  if (isConfiguredOwner) {
+    let changed = false;
+    if (user.role !== "owner") {
+      user.role = "owner";
+      changed = true;
+    }
+    if (user.status === "suspended") {
+      user.status = "active";
+      changed = true;
+    }
+    // Do not authenticate with an owner role/status change that was not persisted.
+    if (changed) await user.save();
   }
   return user;
 }
@@ -39,6 +61,9 @@ export async function requireAuth(req, res, next) {
     if (!user) {
       return res.status(401).json({ message: "انتهت الجلسة. يرجى تسجيل الدخول مجدداً." });
     }
+
+    await syncEnvAdminRole(user);
+
     if (user.status === "suspended") {
       return res.status(403).json({ message: "تم تعليق هذا الحساب. تواصل مع الدعم الفني." });
     }
@@ -46,8 +71,6 @@ export async function requireAuth(req, res, next) {
     if (tokenVersion !== Number(user.tokenVersion ?? 0)) {
       return res.status(401).json({ message: "تم إبطال الجلسة. يرجى تسجيل الدخول مجدداً." });
     }
-
-    await syncEnvAdminRole(user);
 
     req.userId = String(user._id);
     req.userRole = user.role || "user";
@@ -59,7 +82,7 @@ export async function requireAuth(req, res, next) {
 }
 
 export function requireAdmin(req, res, next) {
-  if (req.userRole !== "admin") {
+  if (!["admin", "owner"].includes(req.userRole)) {
     return res.status(403).json({ message: "صلاحية غير كافية. هذه الصفحة مخصصة للمسؤولين فقط." });
   }
   next();
