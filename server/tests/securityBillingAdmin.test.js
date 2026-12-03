@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { createApp } from "../src/index.js";
 import { sanitizeObject, sanitizeInputs } from "../src/middleware/sanitize.js";
-import { requireAuth, requireAdmin, syncEnvAdminRole } from "../src/middleware/auth.js";
+import { requireAuth, requireAdmin, syncEnvAdminRole, isProtectedOwner } from "../src/middleware/auth.js";
 import { detectValidatedFileType, computeFileHash } from "../src/utils/fileTypes.js";
 import { getEffectivePlan, getQuotaConfig } from "../src/utils/quota.js";
 import { verifyBlokbayWebhookSignature } from "../src/utils/blokbay.js";
@@ -90,8 +90,14 @@ test("syncEnvAdminRole only promotes verified ADMIN_EMAIL and never grants unver
     }
   };
   await syncEnvAdminRole(verifiedUser);
-  assert.equal(verifiedUser.role, "admin");
+  assert.equal(verifiedUser.role, "owner");
   assert.equal(savedCount, 1);
+
+  const existingOwner = { role: "owner", email: "owner@smartdocs.test", emailVerified: true };
+  await syncEnvAdminRole(existingOwner);
+  assert.equal(existingOwner.role, "owner");
+  assert.equal(isProtectedOwner(existingOwner), true);
+  assert.equal(isProtectedOwner({ role: "admin" }), false);
 
   if (prevAdmin === undefined) delete process.env.ADMIN_EMAIL;
   else process.env.ADMIN_EMAIL = prevAdmin;
@@ -120,6 +126,12 @@ test("requireAdmin blocks non-admin roles with 403 and allows admin role", () =>
   assert.ok(body?.message);
 
   requireAdmin({ userRole: "admin" }, res, () => {
+    passed = true;
+  });
+  assert.equal(passed, true);
+
+  passed = false;
+  requireAdmin({ userRole: "owner" }, res, () => {
     passed = true;
   });
   assert.equal(passed, true);
