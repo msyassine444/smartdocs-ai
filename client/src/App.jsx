@@ -1613,7 +1613,7 @@ export default function App() {
                       ) : m.content || m.streaming ? (
                         <article key={m._id} className={m.streaming ? "answer answer-streaming" : "answer"} aria-label={lang === "en" ? "Assistant response" : "إجابة المساعد"}>
                           {m.content ? (
-                            <Markdown text={m.content} />
+                            <Markdown text={m.content} lang={lang} />
                           ) : (
                             <div className="answer-thinking" role="status">
                               <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
