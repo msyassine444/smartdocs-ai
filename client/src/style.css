@@ -5691,3 +5691,45 @@ input, textarea, select { max-width: 100%; }
   .dash-list-item small { padding-inline-start: 23px; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .dash-stat-progress > span { transition: none; } }
+
+/* Upload experience — Phase 8 */
+.upload-progress-card {
+  gap: 11px;
+  margin: 12px clamp(12px, 2vw, 20px) 0;
+  padding: 14px 16px;
+}
+.upload-progress-copy { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.upload-progress-icon { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--accent); }
+.upload-progress-labels { display: grid; gap: 3px; min-width: 0; }
+.upload-progress-labels > b { color: var(--ink); font-size: 13px; }
+.upload-progress-filename { display: block; max-width: min(55vw, 520px); overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.upload-progress-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.upload-progress-percent { color: var(--ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.upload-processing-note { color: var(--muted); font-size: 12px; }
+.upload-progress-track { height: 8px; background: var(--line); }
+.upload-progress-track .progress-fill { min-width: 0; }
+.upload-progress-track.is-indeterminate .progress-fill { width: 38%; animation: upload-indeterminate 1.25s ease-in-out infinite alternate; }
+.upload-progress-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; }
+.upload-progress-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.upload-progress-foot .current { color: var(--accent); font-weight: 700; }
+.upload-progress-foot .complete { color: var(--ink); }
+.upload-duplicate-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px clamp(12px, 2vw, 20px) 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.upload-duplicate-copy { display: grid; gap: 4px; min-width: 0; }
+.upload-duplicate-copy > b { color: var(--ink); font-size: 13px; }
+.upload-duplicate-copy > span, .upload-duplicate-copy > small { color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.upload-duplicate-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+@keyframes upload-indeterminate { from { transform: translateX(-80%); } to { transform: translateX(165%); } }
+[dir="rtl"] .upload-progress-track.is-indeterminate .progress-fill { animation-name: upload-indeterminate-rtl; }
+@keyframes upload-indeterminate-rtl { from { transform: translateX(80%); } to { transform: translateX(-165%); } }
+@media (max-width: 640px) {
+  .upload-progress-card { margin: 10px 10px 0; padding: 12px; }
+  .upload-progress-top { align-items: flex-start; }
+  .upload-progress-actions { width: 100%; justify-content: space-between; }
+  .upload-progress-filename { max-width: calc(100vw - 105px); }
+  .upload-duplicate-card { align-items: stretch; flex-direction: column; margin: 10px; padding: 13px; }
+  .upload-duplicate-actions { display: grid; grid-template-columns: 1fr; }
+  .upload-duplicate-actions button { justify-content: center; min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .upload-progress-track.is-indeterminate .progress-fill { animation: none; width: 100%; transform: none; }
+}
