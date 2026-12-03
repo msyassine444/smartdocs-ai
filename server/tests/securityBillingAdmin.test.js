@@ -107,6 +107,30 @@ test("syncEnvAdminRole only promotes verified ADMIN_EMAIL and never grants unver
   assert.equal(existingOwner.status, "active");
   assert.equal(isProtectedOwner(existingOwner), true);
   assert.equal(isProtectedOwner({ role: "admin" }), false);
+  assert.equal(
+    isProtectedOwner({
+      role: "admin",
+      email: "OWNER@smartdocs.test",
+      emailVerified: true
+    }),
+    true
+  );
+  assert.equal(
+    isProtectedOwner({
+      role: "admin",
+      email: "owner@smartdocs.test",
+      emailVerified: false
+    }),
+    false
+  );
+  assert.equal(
+    isProtectedOwner({
+      role: "admin",
+      email: "other@smartdocs.test",
+      emailVerified: true
+    }),
+    false
+  );
 
   if (prevAdmin === undefined) delete process.env.ADMIN_EMAIL;
   else process.env.ADMIN_EMAIL = prevAdmin;
