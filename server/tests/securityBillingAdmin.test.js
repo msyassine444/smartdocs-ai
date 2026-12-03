@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { createApp } from "../src/index.js";
 import { sanitizeObject, sanitizeInputs } from "../src/middleware/sanitize.js";
-import { requireAuth, requireAdmin, syncEnvAdminRole } from "../src/middleware/auth.js";
+import { requireAuth, requireAdmin, syncEnvAdminRole, isProtectedOwner } from "../src/middleware/auth.js";
 import { detectValidatedFileType, computeFileHash } from "../src/utils/fileTypes.js";
 import { getEffectivePlan, getQuotaConfig } from "../src/utils/quota.js";
 import { verifyBlokbayWebhookSignature } from "../src/utils/blokbay.js";
@@ -90,11 +90,74 @@ test("syncEnvAdminRole only promotes verified ADMIN_EMAIL and never grants unver
     }
   };
   await syncEnvAdminRole(verifiedUser);
-  assert.equal(verifiedUser.role, "admin");
+  assert.equal(verifiedUser.role, "owner");
   assert.equal(savedCount, 1);
+
+  const existingOwner = {
+    role: "admin",
+    status: "suspended",
+    email: "owner@smartdocs.test",
+    emailVerified: true,
+    save: async () => {
+      savedCount += 1;
+    }
+  };
+  await syncEnvAdminRole(existingOwner);
+  assert.equal(existingOwner.role, "owner");
+  assert.equal(existingOwner.status, "active");
+  assert.equal(isProtectedOwner(existingOwner), true);
+  assert.equal(isProtectedOwner({ role: "admin" }), false);
+  assert.equal(
+    isProtectedOwner({
+      role: "admin",
+      email: "OWNER@smartdocs.test",
+      emailVerified: true
+    }),
+    true
+  );
+  assert.equal(
+    isProtectedOwner({
+      role: "admin",
+      email: "owner@smartdocs.test",
+      emailVerified: false
+    }),
+    false
+  );
+  assert.equal(
+    isProtectedOwner({
+      role: "admin",
+      email: "other@smartdocs.test",
+      emailVerified: true
+    }),
+    false
+  );
 
   if (prevAdmin === undefined) delete process.env.ADMIN_EMAIL;
   else process.env.ADMIN_EMAIL = prevAdmin;
+});
+
+test("syncEnvAdminRole fails closed when protected owner changes cannot be saved", async () => {
+  const prevAdmin = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = "owner@smartdocs.test";
+
+  const owner = {
+    email: "owner@smartdocs.test",
+    emailVerified: true,
+    role: "admin",
+    status: "suspended",
+    save: async () => {
+      throw new Error("database write failed");
+    }
+  };
+
+  try {
+    await assert.rejects(syncEnvAdminRole(owner), /database write failed/);
+    assert.equal(owner.role, "owner");
+    assert.equal(owner.status, "active");
+  } finally {
+    if (prevAdmin === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = prevAdmin;
+  }
 });
 
 test("requireAdmin blocks non-admin roles with 403 and allows admin role", () => {
@@ -120,6 +183,12 @@ test("requireAdmin blocks non-admin roles with 403 and allows admin role", () =>
   assert.ok(body?.message);
 
   requireAdmin({ userRole: "admin" }, res, () => {
+    passed = true;
+  });
+  assert.equal(passed, true);
+
+  passed = false;
+  requireAdmin({ userRole: "owner" }, res, () => {
     passed = true;
   });
   assert.equal(passed, true);

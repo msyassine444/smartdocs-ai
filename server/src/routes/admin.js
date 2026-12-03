@@ -7,7 +7,8 @@ import Payment from "../models/Payment.js";
 import AiUsageLog from "../models/AiUsageLog.js";
 import AuditLog from "../models/AuditLog.js";
 import SupportTicket from "../models/SupportTicket.js";
-import { requireAdmin, requireAuth } from "../middleware/auth.js";
+import { isProtectedOwner, requireAdmin, requireAuth } from "../middleware/auth.js";
+import { getConfiguredEnv } from "../utils/env.js";
 import { getAllPlans, invalidatePlanCache } from "../utils/quota.js";
 import { recordAudit } from "../utils/audit.js";
 
@@ -207,6 +208,18 @@ router.patch("/users/:id", async (req, res, next) => {
     if (!target) return res.status(404).json({ message: "المستخدم غير موجود." });
 
     const { role, status, plan, subscriptionStatus } = req.body || {};
+    if (isProtectedOwner(target)) {
+      recordAudit({
+        level: "warn",
+        category: "security",
+        action: "admin_owner_mutation_blocked",
+        actor: req.userId,
+        target: String(target._id),
+        ip: req.ip
+      });
+      return res.status(403).json({ message: "لا يمكن لأي مسؤول تعديل حساب المالك الأساسي." });
+    }
+
     if (String(target._id) === String(req.userId)) {
       if (status === "suspended" || (role && role !== "admin")) {
         return res.status(400).json({ message: "لا يمكنك تعليق حسابك الإداري أو إزالة صلاحيتك." });
@@ -335,6 +348,20 @@ router.post("/payments/:id/refund", async (req, res, next) => {
       return res.status(400).json({ message: "تم تسجيل استرداد هذه المعاملة مسبقاً." });
     }
 
+    const paymentOwner = await User.findById(payment.owner).select("role email emailVerified");
+    if (isProtectedOwner(paymentOwner)) {
+      recordAudit({
+        level: "warn",
+        category: "security",
+        action: "admin_owner_refund_blocked",
+        actor: req.userId,
+        target: String(payment.owner),
+        meta: { paymentId: String(payment._id) },
+        ip: req.ip
+      });
+      return res.status(403).json({ message: "لا يمكن للمسؤولين إجراء استرداد على مدفوعات المالك الأساسي." });
+    }
+
     payment.status = "refunded";
     payment.refundedAt = new Date();
     payment.refundReason =
@@ -342,10 +369,14 @@ router.post("/payments/:id/refund", async (req, res, next) => {
     await payment.save();
 
     if (req.body?.downgradeUser !== false) {
-      await User.updateOne(
-        { _id: payment.owner },
-        { $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null } }
-      );
+      const ownerGuard = { _id: payment.owner, role: { $ne: "owner" } };
+      const configuredOwnerEmail = getConfiguredEnv("ADMIN_EMAIL").toLowerCase();
+      if (configuredOwnerEmail) {
+        ownerGuard.$nor = [{ email: configuredOwnerEmail, emailVerified: true }];
+      }
+      await User.updateOne(ownerGuard, {
+        $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null }
+      });
     }
 
     recordAudit({
