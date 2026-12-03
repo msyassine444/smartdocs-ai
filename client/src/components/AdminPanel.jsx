@@ -275,38 +275,46 @@ export default function AdminPanel({ open, lang, onClose, onPlansUpdated }) {
                       </small>
                     </div>
                     <div className="admin-row-actions">
-                      <select
-                        className="select-input compact"
-                        value={u.plan}
-                        disabled={busy}
-                        onChange={(e) => updateUser(u._id, { plan: e.target.value })}
-                      >
-                        <option value="free">Free</option>
-                        <option value="pro">Pro</option>
-                        <option value="business">Business</option>
-                      </select>
-                      <button
-                        type="button"
-                        className="toolbar-btn"
-                        disabled={busy}
-                        onClick={() =>
-                          updateUser(u._id, { role: u.role === "admin" ? "user" : "admin" })
-                        }
-                      >
-                        {u.role === "admin" ? (isEn ? "Make User" : "سحب إدارة") : isEn ? "Make Admin" : "منح إدارة"}
-                      </button>
-                      <button
-                        type="button"
-                        className="toolbar-btn"
-                        disabled={busy}
-                        onClick={() =>
-                          updateUser(u._id, {
-                            status: u.status === "suspended" ? "active" : "suspended"
-                          })
-                        }
-                      >
-                        {u.status === "suspended" ? (isEn ? "Activate" : "تفعيل") : isEn ? "Suspend" : "تعليق"}
-                      </button>
+                      {u.role === "owner" ? (
+                        <span className="pay-status-badge paid">
+                          {isEn ? "Primary owner — protected" : "المالك الأساسي — محمي"}
+                        </span>
+                      ) : (
+                        <>
+                          <select
+                            className="select-input compact"
+                            value={u.plan}
+                            disabled={busy}
+                            onChange={(e) => updateUser(u._id, { plan: e.target.value })}
+                          >
+                            <option value="free">Free</option>
+                            <option value="pro">Pro</option>
+                            <option value="business">Business</option>
+                          </select>
+                          <button
+                            type="button"
+                            className="toolbar-btn"
+                            disabled={busy}
+                            onClick={() =>
+                              updateUser(u._id, { role: u.role === "admin" ? "user" : "admin" })
+                            }
+                          >
+                            {u.role === "admin" ? (isEn ? "Make User" : "سحب إدارة") : isEn ? "Make Admin" : "منح إدارة"}
+                          </button>
+                          <button
+                            type="button"
+                            className="toolbar-btn"
+                            disabled={busy}
+                            onClick={() =>
+                              updateUser(u._id, {
+                                status: u.status === "suspended" ? "active" : "suspended"
+                              })
+                            }
+                          >
+                            {u.status === "suspended" ? (isEn ? "Activate" : "تفعيل") : isEn ? "Suspend" : "تعليق"}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}
