@@ -103,8 +103,8 @@ export default function App() {
   }), [docs.length, user]);
 
   async function authenticate() {
-    if (!email.trim() || !password) {
-      setError("أدخل البريد الإلكتروني وكلمة المرور.");
+    if (!email.trim() || !password || (registerMode && !name.trim())) {
+      setError(registerMode ? "أدخل الاسم والبريد الإلكتروني وكلمة المرور." : "أدخل البريد الإلكتروني وكلمة المرور.");
       return;
     }
     setBusy(true);
