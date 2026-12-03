@@ -5663,3 +5663,31 @@ input, textarea, select { max-width: 100%; }
   .library-sort select { max-width: none; }
   .library-count { align-self: flex-end; }
 }
+
+/* SmartDocs UI repair — Phase 7: dashboard hierarchy and usage overview */
+.dash-welcome-copy { min-width: 0; }
+.dash-eyebrow { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 8px; color: var(--sd-text-muted, var(--muted)); font-size: 12px; font-weight: 600; }
+.dash-welcome-copy h1 { color: var(--sd-text, var(--ink)); }
+.dash-welcome-copy p { margin: 7px 0 0; color: var(--sd-text-secondary, var(--muted)); font-size: 13px; line-height: 1.7; }
+.dash-head-actions { align-items: center; }
+.dash-secondary-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 15px; border: 1px solid var(--sd-border, var(--line)); border-radius: 12px; background: var(--sd-surface, var(--surface)); color: var(--sd-text, var(--ink)); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.dash-secondary-action:hover { border-color: var(--sd-accent, var(--accent)); background: var(--sd-surface-muted, var(--sunken)); }
+.dash-stat-progress { width: 100%; height: 6px; margin-top: 3px; overflow: hidden; border-radius: 999px; background: var(--sd-surface-muted, var(--sunken)); }
+.dash-stat-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--sd-accent, var(--accent)); transition: width .25s ease; }
+.dash-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.dash-panel-heading h3 { min-width: 0; }
+.dash-panel-link { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; min-height: 34px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--sd-accent, var(--accent)); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.dash-panel-link:hover { background: var(--sd-surface-muted, var(--sunken)); }
+.dash-panel-caption { display: inline-flex; align-items: center; gap: 5px; color: var(--sd-text-muted, var(--muted)); font-size: 11px; }
+.dash-list-item:focus-visible, .dash-panel-link:focus-visible, .dash-secondary-action:focus-visible { outline: 2px solid var(--sd-accent, var(--accent)); outline-offset: 3px; }
+.dash-stat-card .progress-track { margin-top: 3px; }
+@media (max-width: 760px) {
+  .dash-head { gap: 14px; }
+  .dash-head-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .dash-head-actions > button { min-width: 0; min-height: 44px; padding-inline: 9px; font-size: 12px; }
+  .dash-stat-card { gap: 8px; }
+  .dash-panel { padding: 13px; }
+  .dash-list-item { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .dash-list-item small { padding-inline-start: 23px; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .dash-stat-progress > span { transition: none; } }
