@@ -1171,224 +1171,49 @@ export default function App() {
     <div className="app-shell">
       {mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)} />}
 
-      <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
-        <div className="side-brand">
-          <div className="wordmark">
-            <i className="dot" aria-hidden="true" />
-            SmartDocs
-          </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <button type="button" className="lang-pill" onClick={toggleLang} title="AR / EN">
-              <Languages size={13} />
-              {t.langName}
-            </button>
-            <button
-              className="mobile-close icon-btn"
-              aria-label="Close menu"
-              onClick={() => setMobileOpen(false)}
-            >
-              <X size={20} />
-            </button>
-          </div>
-        </div>
-
-        <div className="side-nav-tabs">
-          <button
-            type="button"
-            className={`side-nav-btn ${viewMode === "dashboard" ? "active" : ""}`}
-            onClick={() => {
-              setViewMode("dashboard");
-              loadDashboardSummary();
-              setMobileOpen(false);
-            }}
-          >
-            <LayoutDashboard size={14} />
-            {t.dashboardTab}
-          </button>
-          <button
-            type="button"
-            className={`side-nav-btn ${viewMode === "chat" ? "active" : ""}`}
-            onClick={() => {
-              setViewMode("chat");
-              setMobileOpen(false);
-            }}
-          >
-            <FileText size={14} />
-            {t.chatTab}
-          </button>
-        </div>
-
-        <button className="new-upload" disabled={busy} onClick={() => fileRef.current?.click()}>
-          <Plus size={17} />
-          {busy ? t.uploadingBtn : t.newDocument}
-        </button>
-
-        <label className="ocr-toggle" title={t.ocrTooltip}>
-          <input
-            type="checkbox"
-            checked={ocrMode}
-            onChange={(e) => setOcrMode(e.target.checked)}
-          />
-          <span>{t.ocrToggle}</span>
-        </label>
-
-        {docs.length > 0 && (
-          <div className="side-search-row">
-            <div className="side-search">
-              <Search size={14} aria-hidden="true" />
-              <input
-                value={docQuery}
-                onChange={(e) => setDocQuery(e.target.value)}
-                placeholder={t.searchDocs}
-                aria-label={t.searchDocs}
-              />
-            </div>
-            <select
-              className="side-sort"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort documents"
-            >
-              <option value="newest">{t.sortNewest}</option>
-              <option value="name">{t.sortName}</option>
-              <option value="size">{t.sortSize}</option>
-              <option value="pages">{t.sortPages}</option>
-            </select>
-          </div>
-        )}
-
-        <div className="side-label">
-          {t.documentsCount} ({formatNumber(docs.length, lang)})
-        </div>
-
-        <div className="doc-list">
-          {filteredDocs.map((doc) => {
-            const id = getDocId(doc);
-            return (
-              <div key={id} className={`doc-item ${selectedId === id ? "active" : ""}`}>
-                <button
-                  className="doc-select"
-                  onClick={() => {
-                    setSelected(doc);
-                    setViewMode("chat");
-                    setNotice(null);
-                    setMobileOpen(false);
-                  }}
-                >
-                  <FileText size={16} aria-hidden="true" />
-                  <span>{doc.originalName}</span>
-                </button>
-
-                <button
-                  className="delete-btn"
-                  title={lang === "en" ? "Delete" : "حذف"}
-                  aria-label={`Delete ${doc.originalName}`}
-                  onClick={() => setDocToDelete(doc)}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            );
-          })}
-
-          {!docs.length && <p className="empty-side">{t.noDocsYet}</p>}
-          {docs.length > 0 && !filteredDocs.length && (
-            <p className="empty-side">{t.noSearchMatches}</p>
-          )}
-        </div>
-
-        <div className="side-bottom">
-          <button
-            type="button"
-            className={`side-plan-box ${user.plan !== "free" ? "pro" : ""}`}
-            onClick={() => setPricingOpen(true)}
-          >
-            <div className="side-plan-info">
-              <Sparkles size={14} />
-              <span>
-                {user.plan === "business"
-                  ? t.planBusiness
-                  : user.plan === "pro"
-                    ? t.planPro
-                    : t.planFree}
-              </span>
-            </div>
-            <span className="side-plan-cta">
-              {user.plan !== "free" ? t.activeBadge : t.upgrade}
-            </span>
-          </button>
-
-          <div className="side-util-row">
-            <button
-              type="button"
-              className="side-util-btn"
-              onClick={() => setSupportOpen(true)}
-            >
-              <LifeBuoy size={14} />
-              {t.supportBtn}
-            </button>
-            {["admin", "owner"].includes(user.role) && (
-              <button
-                type="button"
-                className="side-util-btn admin"
-                onClick={() => setAdminOpen(true)}
-              >
-                <ShieldAlert size={14} />
-                {t.adminBtn}
-              </button>
-            )}
-          </div>
-
-          <div className="user-chip">
-            <div className="avatar">{user.name?.[0] || "U"}</div>
-            <div>
-              <b>{user.name}</b>
-              <small>{user.email}</small>
-            </div>
-            <button
-              type="button"
-              className="icon-btn"
-              title={lang === "en" ? "Account Settings" : "إعدادات الحساب والاستخدام"}
-              aria-label="Account Settings"
-              onClick={() => setAccountOpen(true)}
-            >
-              <Settings size={16} />
-            </button>
-          </div>
-
-          <div className="side-bottom-actions">
-            <button className="logout" onClick={() => logout("", "success")}>
-              <LogOut size={16} />
-              {t.logout}
-            </button>
-
-            <button type="button" className="foot-link" onClick={() => setPrivacyOpen(true)}>
-              {t.privacy}
-            </button>
-          </div>
-        </div>
-      </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <button
-            className="icon-btn"
-            aria-label="فتح القائمة"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu size={20} />
-          </button>
-
-          <div className="wordmark">
-            <i className="dot" aria-hidden="true" />
-            SmartDocs
+          <div className="topbar-brand">
+            <div className="wordmark"><i className="dot" aria-hidden="true" />SmartDocs</div>
+            <span className="brand-status"><i /> {lang === "en" ? "AI workspace" : "مساحة عمل ذكية"}</span>
           </div>
 
-          <button className="upload-top" disabled={busy} onClick={() => fileRef.current?.click()}>
-            <UploadCloud size={16} />
-            رفع
-          </button>
+          <nav className="topbar-nav" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
+            <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}>
+              <House size={17} />{lang === "en" ? "Home" : "الرئيسية"}
+            </button>
+            <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}>
+              <FolderOpen size={17} />{lang === "en" ? "Library" : "مكتبتي"}
+            </button>
+            <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}>
+              <MessageCircle size={17} />{lang === "en" ? "AI Assistant" : "المساعد الذكي"}
+            </button>
+          </nav>
+
+          <div className="topbar-actions">
+            <button type="button" className="topbar-icon lang-action" onClick={toggleLang} title="AR / EN">
+              <Languages size={17} /><span>{lang === "en" ? "EN" : "AR"}</span>
+            </button>
+            <button type="button" className="topbar-icon support-action" onClick={() => setSupportOpen(true)} title={t.supportBtn}>
+              <LifeBuoy size={17} />
+            </button>
+            {["admin", "owner"].includes(user.role) && (
+              <button type="button" className="topbar-icon admin-action" onClick={() => setAdminOpen(true)} title={t.adminBtn}>
+                <ShieldAlert size={17} />
+              </button>
+            )}
+            <button type="button" className="topbar-icon account-action" onClick={() => setAccountOpen(true)} title={lang === "en" ? "Account" : "الحساب"}>
+              <UserRound size={17} /><span>{user.name?.split(" ")[0] || (lang === "en" ? "Account" : "حسابي")}</span>
+            </button>
+            <button type="button" className="upload-top" disabled={busy} onClick={() => fileRef.current?.click()}>
+              <Plus size={17} /><span>{lang === "en" ? "New document" : "مستند جديد"}</span>
+            </button>
+            <button type="button" className="topbar-icon logout-action" onClick={() => logout("", "success")} title={t.logout}>
+              <LogOut size={17} />
+            </button>
+          </div>
         </header>
 
         <input
