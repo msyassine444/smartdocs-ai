@@ -90,7 +90,7 @@ export default function App() {
   const [resetToken, setResetToken] = useState("");
   const [auth, setAuth] = useState({ name: "", email: "", password: "" });
 
-  const [viewMode, setViewMode] = useState("chat"); // chat | dashboard
+  const [viewMode, setViewMode] = useState("dashboard"); // dashboard | library | chat
   const [dashActivity, setDashActivity] = useState(null);
   const [docs, setDocs] = useState([]);
   const [docQuery, setDocQuery] = useState("");
