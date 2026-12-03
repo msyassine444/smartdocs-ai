@@ -54,8 +54,8 @@ The responsive web app remains the full-featured interface for these workflows. 
 
 The repository includes `eas.json` profiles:
 - Android internal test APK: `eas build --platform android --profile preview`
-- iOS simulator build: `eas build --platform ios --profile preview`
+- iOS internal device build (requires Apple Developer Program membership and device registration): `eas build --platform ios --profile preview`
 - Android production AAB: `eas build --platform android --profile production`
 - iOS production archive: `eas build --platform ios --profile production`
 
-Before the first build, install the EAS CLI, sign in to an Expo account, and run `eas build:configure` from this directory. This links the app to an EAS project and may add project metadata. Store distribution still requires the relevant Apple/Google developer accounts and store review. The preview iOS profile is for the simulator, not a TestFlight/App Store IPA.
+Before the first build, install the EAS CLI, sign in to an Expo account, and run `eas build:configure` from this directory. This links the app to an EAS project and may add project metadata. Store distribution still requires the relevant Apple/Google developer accounts and store review. The preview iOS profile targets physical-device internal distribution; EAS/Apple may require registering device UDIDs and valid Apple signing credentials. For TestFlight/App Store distribution, use the production profile.
