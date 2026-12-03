@@ -17,9 +17,17 @@ export async function syncEnvAdminRole(user) {
   const isConfiguredOwner =
     adminEmail && user.emailVerified === true && user.email?.toLowerCase() === adminEmail;
 
-  if (isConfiguredOwner && user.role !== "owner") {
-    user.role = "owner";
-    await user.save().catch(() => {});
+  if (isConfiguredOwner) {
+    let changed = false;
+    if (user.role !== "owner") {
+      user.role = "owner";
+      changed = true;
+    }
+    if (user.status === "suspended") {
+      user.status = "active";
+      changed = true;
+    }
+    if (changed) await user.save().catch(() => {});
   }
   return user;
 }
