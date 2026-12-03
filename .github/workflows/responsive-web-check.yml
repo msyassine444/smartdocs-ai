@@ -3,6 +3,7 @@ name: Responsive web checks
 on:
   push:
     branches:
+      - main
       - feature/native-app-responsive-redesign
     paths:
       - "client/**"
