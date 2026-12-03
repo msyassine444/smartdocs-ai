@@ -5533,3 +5533,53 @@ input, textarea, select { max-width: 100%; }
 @media (max-width: 760px) {
   .app-shell:has(.composer textarea:focus) .mobile-dock { display: none; }
 }
+
+
+/* SmartDocs UI repair — Phase 4: navigation interaction polish */
+.topbar-nav button,
+.mobile-dock button,
+.topbar-actions .topbar-icon {
+  -webkit-tap-highlight-color: transparent;
+}
+.topbar-nav button:focus-visible,
+.mobile-dock button:focus-visible,
+.topbar-actions .topbar-icon:focus-visible {
+  outline: 2px solid var(--sd-accent);
+  outline-offset: 3px;
+}
+.topbar-nav button[aria-current="page"] {
+  color: var(--sd-text);
+  background: var(--sd-surface-muted);
+}
+.topbar-actions .topbar-icon.active,
+.topbar-actions .topbar-icon[aria-pressed="true"] {
+  color: var(--sd-accent);
+  background: color-mix(in srgb, var(--sd-accent) 10%, var(--sd-surface));
+  border-color: color-mix(in srgb, var(--sd-accent) 28%, var(--sd-border));
+}
+.mobile-dock button[aria-current="page"],
+.mobile-dock button.active {
+  color: var(--sd-accent);
+  background: color-mix(in srgb, var(--sd-accent) 10%, var(--sd-surface));
+}
+.mobile-dock button:active,
+.topbar-nav button:active,
+.topbar-actions .topbar-icon:active {
+  transform: scale(.97);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topbar-nav button,
+  .mobile-dock button,
+  .topbar-actions .topbar-icon {
+    transition: color .16s ease, background-color .16s ease,
+      border-color .16s ease, transform .16s ease;
+  }
+}
+@media (max-width: 760px) {
+  .mobile-dock button[aria-current="page"] {
+    font-weight: 700;
+  }
+  .mobile-dock button[aria-current="page"] svg {
+    stroke-width: 2.4;
+  }
+}
