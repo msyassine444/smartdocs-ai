@@ -93,9 +93,18 @@ test("syncEnvAdminRole only promotes verified ADMIN_EMAIL and never grants unver
   assert.equal(verifiedUser.role, "owner");
   assert.equal(savedCount, 1);
 
-  const existingOwner = { role: "owner", email: "owner@smartdocs.test", emailVerified: true };
+  const existingOwner = {
+    role: "admin",
+    status: "suspended",
+    email: "owner@smartdocs.test",
+    emailVerified: true,
+    save: async () => {
+      savedCount += 1;
+    }
+  };
   await syncEnvAdminRole(existingOwner);
   assert.equal(existingOwner.role, "owner");
+  assert.equal(existingOwner.status, "active");
   assert.equal(isProtectedOwner(existingOwner), true);
   assert.equal(isProtectedOwner({ role: "admin" }), false);
 
