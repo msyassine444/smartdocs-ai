@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "SmartDocs AI",
+    "slug": "smartdocs-ai",
+    "scheme": "smartdocs",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.smartdocs.app"
+    },
+    "android": {
+      "package": "ai.smartdocs.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F4F5F3"
+      }
+    },
+    "plugins": [
+      "expo-document-picker",
+      "expo-secure-store"
+    ]
+  }
+}

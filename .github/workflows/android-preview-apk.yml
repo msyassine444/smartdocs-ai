@@ -1,0 +1,72 @@
+name: Android preview APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/native-app-responsive-redesign
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-preview-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Install JavaScript dependencies
+        working-directory: mobile
+        run: npm install
+
+      - name: Generate native Android project
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Bundle JavaScript into the debug APK
+        working-directory: mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/build.gradle')
+          source = path.read_text()
+          marker = 'react {'
+          if marker not in source:
+              raise SystemExit('React Native Gradle react {} block was not found')
+          if 'debuggableVariants' not in source:
+              source = source.replace(marker, marker + '\n    debuggableVariants = []', 1)
+              path.write_text(source)
+          PY
+
+      - name: Build standalone debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartdocs-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

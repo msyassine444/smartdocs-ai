@@ -1,0 +1,30 @@
+name: Responsive web checks
+
+on:
+  push:
+    branches:
+      - feature/native-app-responsive-redesign
+    paths:
+      - "client/**"
+      - ".github/workflows/responsive-web-check.yml"
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/responsive-web-check.yml"
+
+jobs:
+  web-production-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: client/package-lock.json
+      - name: Install web dependencies
+        working-directory: client
+        run: npm ci
+      - name: Build responsive web app
+        working-directory: client
+        run: npm run build
