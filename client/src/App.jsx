@@ -27,7 +27,12 @@ import {
   LifeBuoy,
   ShieldAlert,
   Languages,
-  FileDown
+  FileDown,
+  House,
+  FolderOpen,
+  MessageCircle,
+  UserRound,
+  ArrowUpRight
 } from "lucide-react";
 import {
   API_BASE,
@@ -85,7 +90,7 @@ export default function App() {
   const [resetToken, setResetToken] = useState("");
   const [auth, setAuth] = useState({ name: "", email: "", password: "" });
 
-  const [viewMode, setViewMode] = useState("chat"); // chat | dashboard
+  const [viewMode, setViewMode] = useState("dashboard"); // dashboard | library | chat
   const [dashActivity, setDashActivity] = useState(null);
   const [docs, setDocs] = useState([]);
   const [docQuery, setDocQuery] = useState("");
@@ -1451,7 +1456,41 @@ export default function App() {
             </div>
           )}
 
-          {viewMode === "dashboard" ? (
+          {viewMode === "library" ? (
+            <div className="library-page">
+              <div className="page-eyebrow"><FolderOpen size={15} /> {lang === "en" ? "YOUR WORKSPACE" : "مساحة عملك"}</div>
+              <div className="library-heading">
+                <div>
+                  <h1>{lang === "en" ? "Your documents" : "مستنداتك"}</h1>
+                  <p>{lang === "en" ? "Everything you upload, organized in one place." : "كل ملفاتك في مكان واحد، جاهزة للبحث والفهم."}</p>
+                </div>
+                <button className="library-add" disabled={busy} onClick={() => fileRef.current?.click()}>
+                  <Plus size={17} /> {lang === "en" ? "Add document" : "إضافة مستند"}
+                </button>
+              </div>
+              <div className="library-tools">
+                <div className="library-search"><Search size={17} /><input value={docQuery} onChange={(e) => setDocQuery(e.target.value)} placeholder={lang === "en" ? "Search your documents" : "ابحث في مستنداتك"} /></div>
+                <span>{formatNumber(filteredDocs.length, lang)} {lang === "en" ? "files" : "ملفات"}</span>
+              </div>
+              {filteredDocs.length ? (
+                <div className="library-grid">
+                  {filteredDocs.map((doc) => {
+                    const id = getDocId(doc);
+                    const ext = (doc.originalName || "FILE").split(".").pop().toUpperCase();
+                    return (
+                      <button key={id} className="library-card" onClick={() => { setSelected(doc); setViewMode("chat"); setNotice(null); }}>
+                        <span className="library-file-icon"><FileText size={22} /></span>
+                        <span className="library-card-copy"><b>{doc.originalName}</b><small>{ext} {doc.pageCount ? "· " + formatNumber(doc.pageCount, lang) + " " + t.pageWord : ""}</small></span>
+                        <span className="library-open"><ArrowUpRight size={17} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="library-empty"><span className="library-empty-icon"><FolderOpen size={28} /></span><h3>{lang === "en" ? "Your library is empty" : "مكتبتك فارغة حالياً"}</h3><p>{lang === "en" ? "Upload a PDF, Word file, or image to get started." : "ارفع ملف PDF أو Word أو صورة لتبدأ."}</p><button className="library-add" onClick={() => fileRef.current?.click()}><Plus size={17} /> {lang === "en" ? "Upload your first file" : "ارفع أول ملف"}</button></div>
+              )}
+            </div>
+          ) : viewMode === "dashboard" ? (
             <Dashboard
               lang={lang}
               user={user}
@@ -1818,6 +1857,13 @@ export default function App() {
 
         {(busy || asking) && <div className="busy-bar" />}
       </main>
+
+      <nav className="mobile-dock" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
+        <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}><House size={20} /><span>{lang === "en" ? "Home" : "الرئيسية"}</span></button>
+        <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}><FolderOpen size={20} /><span>{lang === "en" ? "Files" : "ملفاتي"}</span></button>
+        <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}><MessageCircle size={20} /><span>{lang === "en" ? "Assistant" : "المساعد"}</span></button>
+        <button onClick={() => setAccountOpen(true)}><UserRound size={20} /><span>{lang === "en" ? "Account" : "حسابي"}</span></button>
+      </nav>
 
       <DeleteDocumentModal
         doc={docToDelete}
