@@ -347,6 +347,20 @@ router.post("/payments/:id/refund", async (req, res, next) => {
       return res.status(400).json({ message: "تم تسجيل استرداد هذه المعاملة مسبقاً." });
     }
 
+    const paymentOwner = await User.findById(payment.owner).select("role");
+    if (paymentOwner?.role === "owner") {
+      recordAudit({
+        level: "warn",
+        category: "security",
+        action: "admin_owner_refund_blocked",
+        actor: req.userId,
+        target: String(payment.owner),
+        meta: { paymentId: String(payment._id) },
+        ip: req.ip
+      });
+      return res.status(403).json({ message: "لا يمكن للمسؤولين إجراء استرداد على مدفوعات المالك الأساسي." });
+    }
+
     payment.status = "refunded";
     payment.refundedAt = new Date();
     payment.refundReason =
@@ -354,23 +368,10 @@ router.post("/payments/:id/refund", async (req, res, next) => {
     await payment.save();
 
     if (req.body?.downgradeUser !== false) {
-      const paymentOwner = await User.findById(payment.owner).select("role");
-      if (paymentOwner?.role !== "owner") {
-        await User.updateOne(
-          { _id: payment.owner },
-          { $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null } }
-        );
-      } else {
-        recordAudit({
-          level: "warn",
-          category: "security",
-          action: "admin_owner_plan_downgrade_blocked",
-          actor: req.userId,
-          target: String(payment.owner),
-          meta: { paymentId: String(payment._id) },
-          ip: req.ip
-        });
-      }
+      await User.updateOne(
+        { _id: payment.owner, role: { $ne: "owner" } },
+        { $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null } }
+      );
     }
 
     recordAudit({
