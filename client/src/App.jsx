@@ -1375,6 +1375,7 @@ export default function App() {
               docs={docs}
               activity={dashActivity}
               onUploadClick={() => fileRef.current?.click()}
+              onOpenLibrary={() => navigateToView("library")}
               onOpenPricing={() => setPricingOpen(true)}
               onSelectDoc={(doc) => {
                 const match = docs.find((d) => getDocId(d) === getDocId(doc)) || doc;
