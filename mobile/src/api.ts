@@ -84,7 +84,7 @@ export async function askDocument(documentId: string, question: string, mode: "a
       if (event === "token" && typeof data.content === "string") answer += data.content;
       if (event === "done") {
         const messages = data.messages || [];
-        const finalMessage = messages.findLast?.((item: ChatMessage) => item.role === "assistant");
+        const finalMessage = [...messages].reverse().find((item: ChatMessage) => item.role === "assistant");
         if (finalMessage?.content) answer = finalMessage.content;
         citations = finalMessage?.citations || [];
       }
