@@ -54,6 +54,9 @@ export async function requireAuth(req, res, next) {
     if (!user) {
       return res.status(401).json({ message: "انتهت الجلسة. يرجى تسجيل الدخول مجدداً." });
     }
+
+    await syncEnvAdminRole(user);
+
     if (user.status === "suspended") {
       return res.status(403).json({ message: "تم تعليق هذا الحساب. تواصل مع الدعم الفني." });
     }
@@ -61,8 +64,6 @@ export async function requireAuth(req, res, next) {
     if (tokenVersion !== Number(user.tokenVersion ?? 0)) {
       return res.status(401).json({ message: "تم إبطال الجلسة. يرجى تسجيل الدخول مجدداً." });
     }
-
-    await syncEnvAdminRole(user);
 
     req.userId = String(user._id);
     req.userRole = user.role || "user";
