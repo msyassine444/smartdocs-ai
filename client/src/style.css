@@ -5583,3 +5583,48 @@ input, textarea, select { max-width: 100%; }
     stroke-width: 2.4;
   }
 }
+
+/* SmartDocs UI repair — Phase 5: conversation readability */
+.msg-list { min-width: 0; width: 100%; gap: clamp(20px, 3vw, 30px); }
+.user-msg { max-width: min(86%, 760px); border: 1px solid var(--sd-border, var(--line)); border-radius: 18px 18px 5px 18px; background: var(--sd-surface-muted, var(--sunken)); color: var(--sd-text, var(--ink)); line-height: 1.85; unicode-bidi: plaintext; }
+.answer { min-width: 0; width: 100%; color: var(--sd-text, var(--ink)); }
+.answer .md { max-width: 100%; font-size: clamp(14px, 1.1vw, 16px); line-height: 1.95; color: var(--sd-text, var(--ink)); unicode-bidi: plaintext; }
+.answer .md p { margin-block: 0 1em; }
+.answer .md h4 { line-height: 1.5; color: var(--sd-text, var(--ink)); margin-block: 1.35em .55em; }
+.answer .md ul, .answer .md ol { padding-inline-start: 1.5em; margin-block: .45em 1em; }
+.answer .md li { padding-inline-start: .15em; margin-block: .35em; }
+.answer .md pre { max-width: 100%; direction: ltr; text-align: left; white-space: pre; tab-size: 2; border: 1px solid rgba(255,255,255,.12); }
+.answer .md pre code { display: block; width: max-content; min-width: 100%; padding: 0; background: transparent; color: inherit; white-space: pre; unicode-bidi: normal; }
+.answer .md-table-wrap { width: 100%; max-width: 100%; margin: 1.1em 0; overflow-x: auto; overscroll-behavior-inline: contain; border: 1px solid var(--sd-border, var(--line)); border-radius: 12px; background: var(--sd-surface, var(--surface)); -webkit-overflow-scrolling: touch; }
+.answer .md-table-wrap table { width: 100%; min-width: 420px; border-collapse: collapse; text-align: start; font-size: .9em; }
+.answer .md-table-wrap th, .answer .md-table-wrap td { padding: 10px 12px; border-bottom: 1px solid var(--sd-border, var(--line)); vertical-align: top; overflow-wrap: anywhere; }
+.answer .md-table-wrap th { background: var(--sd-surface-muted, var(--sunken)); font-weight: 600; }
+.answer .md-table-wrap tr:last-child td { border-bottom: 0; }
+.citations-box { margin-top: 16px; border: 1px solid var(--sd-border, var(--line)); border-radius: 12px; background: var(--sd-surface, var(--surface)); overflow: hidden; }
+.citations-box > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 13px; color: var(--sd-text, var(--ink)); font-size: 13px; font-weight: 600; cursor: pointer; list-style-position: inside; }
+.citations-box[open] > summary { border-bottom: 1px solid var(--sd-border, var(--line)); background: var(--sd-surface-muted, var(--sunken)); }
+.citations-list { display: grid; gap: 0; padding-inline: 13px; }
+.citation-item { min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--sd-border, var(--line)); }
+.citation-item:last-child { border-bottom: 0; }
+.citation-page { display: inline-flex; align-items: center; min-height: 25px; margin-bottom: 5px; padding: 2px 9px; border-radius: 999px; background: var(--sd-surface-muted, var(--sunken)); color: var(--sd-text-secondary, var(--muted)); font-size: 11px; font-weight: 600; direction: auto; }
+.citation-excerpt { margin: 0; color: var(--sd-text-secondary, var(--ink-soft)); font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.coverage-note { display: block; margin-top: 10px; color: var(--sd-text-muted, var(--muted)); font-size: 12px; line-height: 1.7; }
+.answer-thinking { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 9px 13px; border: 1px solid var(--sd-border, var(--line)); border-radius: 13px; background: var(--sd-surface, var(--surface)); color: var(--sd-text-secondary, var(--muted)); font-size: 13px; }
+.thinking-dots { display: inline-flex; align-items: center; gap: 4px; }
+.thinking-dots i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--sd-accent, var(--accent)); opacity: .45; animation: sd-thinking-pulse 1s ease-in-out infinite; }
+.thinking-dots i:nth-child(2) { animation-delay: .15s; }
+.thinking-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes sd-thinking-pulse { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+.answer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 15px; }
+.answer-actions .copy-btn { min-height: 36px; padding: 7px 11px; border: 1px solid var(--sd-border, var(--line)); border-radius: 9px; background: var(--sd-surface, var(--surface)); color: var(--sd-text-secondary, var(--muted)); font-size: 12px; }
+.answer-actions .copy-btn:hover:not(:disabled) { border-color: var(--sd-accent, var(--accent)); color: var(--sd-accent, var(--accent)); }
+@media (max-width: 760px) {
+  .msg-list { gap: 20px; }
+  .user-msg { max-width: 94%; padding: 10px 13px; font-size: 14px; }
+  .answer .md { font-size: 14px; line-height: 1.9; }
+  .answer .md pre { font-size: 12px; padding: 12px; }
+  .answer .md-table-wrap table { min-width: 360px; }
+  .citations-box > summary { min-height: 46px; }
+  .answer-actions .copy-btn { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .thinking-dots i { animation: none; opacity: .8; } }
