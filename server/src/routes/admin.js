@@ -7,7 +7,8 @@ import Payment from "../models/Payment.js";
 import AiUsageLog from "../models/AiUsageLog.js";
 import AuditLog from "../models/AuditLog.js";
 import SupportTicket from "../models/SupportTicket.js";
-import { requireAdmin, requireAuth } from "../middleware/auth.js";
+import { isProtectedOwner, requireAdmin, requireAuth } from "../middleware/auth.js";
+import { getConfiguredEnv } from "../utils/env.js";
 import { getAllPlans, invalidatePlanCache } from "../utils/quota.js";
 import { recordAudit } from "../utils/audit.js";
 
@@ -207,7 +208,7 @@ router.patch("/users/:id", async (req, res, next) => {
     if (!target) return res.status(404).json({ message: "المستخدم غير موجود." });
 
     const { role, status, plan, subscriptionStatus } = req.body || {};
-    if (target.role === "owner") {
+    if (isProtectedOwner(target)) {
       recordAudit({
         level: "warn",
         category: "security",
@@ -347,8 +348,8 @@ router.post("/payments/:id/refund", async (req, res, next) => {
       return res.status(400).json({ message: "تم تسجيل استرداد هذه المعاملة مسبقاً." });
     }
 
-    const paymentOwner = await User.findById(payment.owner).select("role");
-    if (paymentOwner?.role === "owner") {
+    const paymentOwner = await User.findById(payment.owner).select("role email emailVerified");
+    if (isProtectedOwner(paymentOwner)) {
       recordAudit({
         level: "warn",
         category: "security",
@@ -368,10 +369,14 @@ router.post("/payments/:id/refund", async (req, res, next) => {
     await payment.save();
 
     if (req.body?.downgradeUser !== false) {
-      await User.updateOne(
-        { _id: payment.owner, role: { $ne: "owner" } },
-        { $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null } }
-      );
+      const ownerGuard = { _id: payment.owner, role: { $ne: "owner" } };
+      const configuredOwnerEmail = getConfiguredEnv("ADMIN_EMAIL").toLowerCase();
+      if (configuredOwnerEmail) {
+        ownerGuard.$nor = [{ email: configuredOwnerEmail, emailVerified: true }];
+      }
+      await User.updateOne(ownerGuard, {
+        $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null }
+      });
     }
 
     recordAudit({
