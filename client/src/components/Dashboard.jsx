@@ -1,4 +1,4 @@
-import { FileText, HardDrive, Cpu, Sparkles, Clock, Plus, ArrowUpRight, FolderOpen, Search, Zap, CalendarDays } from "lucide-react";
+import { FileText, HardDrive, Cpu, Sparkles, Clock, Plus, ArrowUpRight, FolderOpen, Zap, CalendarDays } from "lucide-react";
 
 function formatBytes(bytes) {
   const b = Number(bytes) || 0;
@@ -146,9 +146,9 @@ export default function Dashboard({
       <div className="dash-panels">
         <div className="dash-panel dash-documents-panel">
           <div className="dash-panel-heading">
-              {docs.length > 0 && <button type="button" className="dash-panel-link" onClick={onOpenLibrary}>{isEn ? "View all" : "عرض الكل"} <ArrowUpRight size={14} /></button>}
+            <h3>{isEn ? "Recent Documents" : "أحدث المستندات"}</h3>
+            {docs.length > 0 && <button type="button" className="dash-panel-link" onClick={onOpenLibrary}>{isEn ? "View all" : "عرض الكل"} <ArrowUpRight size={14} /></button>}
           </div>
-          <h3>{isEn ? "Recent Documents" : "أحدث المستندات"}</h3>
           {!docs.length ? (
             <p className="muted" style={{ margin: 0 }}>
               {isEn ? "No documents uploaded yet." : "لم تقم برفع أي مستند بعد."}
