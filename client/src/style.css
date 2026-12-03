@@ -2711,3 +2711,301 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 .answer-actions .copy-btn{min-height:38px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+
+/* iOS-inspired mobile web refresh — web client only */
+@media (max-width: 760px) {
+  :root {
+    --mobile-glass: rgba(255, 255, 255, 0.78);
+    --mobile-glass-strong: rgba(255, 255, 255, 0.92);
+    --mobile-shadow: 0 10px 34px rgba(31, 42, 51, 0.075);
+    --mobile-radius: 22px;
+  }
+
+  body {
+    background: #f1f3f5;
+  }
+
+  .main-area {
+    min-height: 100dvh;
+    background:
+      radial-gradient(ellipse at 92% 0%, rgba(42, 140, 111, 0.075), transparent 34%),
+      #f1f3f5;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    min-height: 66px;
+    padding: max(9px, env(safe-area-inset-top)) 16px 9px;
+    background: rgba(248, 249, 250, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 0 5px 22px rgba(31, 42, 51, 0.035);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    backdrop-filter: saturate(180%) blur(22px);
+  }
+
+  .topbar .wordmark {
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+  }
+
+  .topbar .icon-btn,
+  .topbar .upload-top {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: var(--mobile-glass);
+    box-shadow: 0 3px 12px rgba(31, 42, 51, 0.055);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .topbar .upload-top {
+    padding-inline: 14px;
+    border-color: rgba(42, 140, 111, 0.12);
+    background: rgba(42, 140, 111, 0.1);
+    color: #176b53;
+    font-weight: 700;
+  }
+
+  .workspace,
+  .workspace.split-active {
+    padding-inline: 16px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  .sidebar {
+    background: rgba(248, 249, 250, 0.94);
+    border-color: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
+  }
+
+  .side-brand {
+    padding: 8px 4px 18px;
+  }
+
+  .side-nav-tabs {
+    padding: 5px;
+    gap: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 17px;
+    background: rgba(226, 231, 234, 0.68);
+  }
+
+  .side-nav-btn {
+    min-height: 44px;
+    border-radius: 13px;
+    font-weight: 650;
+  }
+
+  .side-nav-btn.active {
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 2px 9px rgba(31, 42, 51, 0.08);
+  }
+
+  .new-upload {
+    min-height: 50px;
+    border-radius: 17px;
+    box-shadow: 0 7px 18px rgba(42, 140, 111, 0.14);
+  }
+
+  .side-search input,
+  .side-sort {
+    min-height: 44px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  .document-heading {
+    padding-block: 20px 16px;
+  }
+
+  .doc-title-block h1,
+  .doc-title-block h2 {
+    line-height: 1.35;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+
+  .doc-actions > button,
+  .doc-actions > a {
+    min-height: 46px;
+    border-radius: 15px;
+  }
+
+  .chat-panel {
+    border-radius: var(--mobile-radius);
+  }
+
+  .chat-content {
+    padding-inline: 2px;
+  }
+
+  .message,
+  .message-bubble,
+  .assistant-message,
+  .user-message {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .composer {
+    position: sticky;
+    bottom: 0;
+    z-index: 18;
+    margin-inline: -16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(241, 243, 245, 0.08), rgba(241, 243, 245, 0.9) 24%);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .composer-box {
+    min-height: 58px;
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    border-radius: 21px;
+    background: var(--mobile-glass-strong);
+    box-shadow: 0 8px 28px rgba(31, 42, 51, 0.09);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+  }
+
+  .composer-box textarea {
+    line-height: 1.6;
+  }
+
+  .send-btn,
+  .stop-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+  }
+
+  .dashboard-view {
+    gap: 18px;
+    padding-block: 24px 38px;
+  }
+
+  .dash-head {
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .dash-head h1 {
+    font-size: 26px;
+    letter-spacing: -0.035em;
+  }
+
+  .dash-stat-card,
+  .dash-panel {
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    border-radius: var(--mobile-radius);
+    background: var(--mobile-glass);
+    box-shadow: var(--mobile-shadow);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .dash-stat-card {
+    padding: 17px;
+    gap: 8px;
+  }
+
+  .dash-stat-card b {
+    font-size: 23px;
+    letter-spacing: -0.03em;
+  }
+
+  .dash-panel {
+    padding: 17px;
+  }
+
+  .dash-list-item {
+    min-height: 48px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .suggestions button,
+  .toolbar-btn,
+  .tab-pill,
+  .side-util-btn {
+    min-height: 42px;
+    border-radius: 14px;
+  }
+
+  .modal-overlay {
+    background: rgba(20, 27, 32, 0.28);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .delete-modal,
+  .rename-modal,
+  .preview-modal,
+  .account-modal,
+  .privacy-modal,
+  .pricing-modal,
+  .support-modal,
+  .admin-modal {
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 26px 26px 18px 18px;
+    background: rgba(250, 251, 252, 0.96);
+    box-shadow: 0 18px 60px rgba(20, 27, 32, 0.18);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    padding-inline: 12px;
+  }
+
+  .workspace,
+  .workspace.split-active {
+    padding-inline: 12px;
+  }
+
+  .composer {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+
+  .dash-head h1 {
+    font-size: 23px;
+  }
+
+  .dash-stat-card,
+  .dash-panel {
+    border-radius: 19px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  @media (max-width: 760px) {
+    .topbar,
+    .sidebar,
+    .composer,
+    .composer-box,
+    .dash-stat-card,
+    .dash-panel {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: #fff;
+    }
+  }
+}
