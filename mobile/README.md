@@ -32,10 +32,19 @@ npm run typecheck
 ```
 
 ## Current implementation scope
-- Native sign-in and secure token storage
-- Document listing and native file picker upload
-- Document chat and Arabic summaries using the existing SSE API
-- Source/page citations in answers
-- Dashboard-style usage overview and sign-out
+- Native sign-in and registration with secure token storage
+- Password reset using the reset link received by email (paste the full link or token)
+- Email verification and resend flow (paste the full verification link or token)
+- Profile name update and password change
+- Document listing, native file-picker upload, text preview, rename, and delete
+- Document chat and Arabic summaries using the existing Server-Sent Events API
+- Source/page citations and conversation history clearing
+- Usage overview, storage usage, plan display, and sign-out
 
-Billing checkout, account recovery, admin management, and full document preview are not yet ported. They remain available in the responsive web app and will be added to the native app in later passes.
+## Not yet implemented
+- Native billing checkout and subscription management
+- Native admin/owner management screens
+- Full PDF page rendering and offline document access
+- Incremental token-by-token rendering of the assistant response (the current client reads the completed SSE response before displaying it)
+
+The responsive web app remains the full-featured interface for these workflows. CI checks TypeScript and exports Android/iOS bundles; this does not replace testing on physical devices or producing store-ready APK/AAB/IPA builds.
