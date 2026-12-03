@@ -273,6 +273,22 @@ export default function App() {
   }
 
 
+  async function clearChatHistory() {
+    if (!selected) return;
+    Alert.alert("مسح المحادثة", "سيتم حذف سجل الأسئلة والإجابات لهذا المستند.", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "مسح", style: "destructive", onPress: async () => {
+        setBusy(true); setError("");
+        try {
+          await api(`/documents/${selected._id}/messages`, { method: "DELETE" });
+          setMessages([]);
+          setAccountNotice("تم مسح سجل المحادثة.");
+        } catch (e) { setError(e instanceof Error ? e.message : "تعذّر مسح المحادثة."); }
+        finally { setBusy(false); }
+      } }
+    ]);
+  }
+
   async function openPreview() {
     if (!selected) return;
     setBusy(true);
@@ -427,7 +443,7 @@ export default function App() {
                 <View style={styles.chatHead}>
                   <Pressable onPress={() => setTab("documents")}><Text style={styles.backLink}>› المستندات</Text></Pressable>
                   <Text numberOfLines={1} style={styles.cardTitle}>{selected.originalName}</Text>
-                  <View style={styles.chatActions}><Pressable style={styles.secondaryButton} onPress={() => sendQuestion("summarize")} disabled={busy}><Text style={styles.secondaryText}>{copy.summarize}</Text></Pressable><Pressable style={styles.secondaryButton} onPress={openPreview} disabled={busy}><Text style={styles.secondaryText}>معاينة النص</Text></Pressable><Pressable style={styles.secondaryButton} onPress={() => { setRenameName(selected.originalName); setRenameVisible(true); }} disabled={busy}><Text style={styles.secondaryText}>إعادة تسمية</Text></Pressable><Pressable style={styles.deleteChip} onPress={confirmDeleteDocument} disabled={busy}><Text style={styles.deleteChipText}>حذف</Text></Pressable></View>
+                  <View style={styles.chatActions}><Pressable style={styles.secondaryButton} onPress={() => sendQuestion("summarize")} disabled={busy}><Text style={styles.secondaryText}>{copy.summarize}</Text></Pressable><Pressable style={styles.secondaryButton} onPress={openPreview} disabled={busy}><Text style={styles.secondaryText}>معاينة النص</Text></Pressable><Pressable style={styles.secondaryButton} onPress={clearChatHistory} disabled={busy}><Text style={styles.secondaryText}>مسح المحادثة</Text></Pressable><Pressable style={styles.secondaryButton} onPress={() => { setRenameName(selected.originalName); setRenameVisible(true); }} disabled={busy}><Text style={styles.secondaryText}>إعادة تسمية</Text></Pressable><Pressable style={styles.deleteChip} onPress={confirmDeleteDocument} disabled={busy}><Text style={styles.deleteChipText}>حذف</Text></Pressable></View>
                 </View>
                 <ScrollView style={styles.messageScroll} contentContainerStyle={styles.messageList}>
                   {messages.length === 0 && <View style={styles.emptyChat}><Text style={styles.emptyIcon}>✦</Text><Text style={styles.cardTitle}>ابدأ بسؤال عن المستند</Text><Text style={styles.muted}>الإجابات تستند إلى محتوى الملف مع مصادر الصفحات.</Text></View>}
@@ -478,6 +494,9 @@ export default function App() {
             <Pressable style={styles.secondaryButton} onPress={updatePassword} disabled={busy}><Text style={styles.secondaryText}>تحديث كلمة المرور</Text></Pressable>
             <View style={styles.divider} />
             <Text style={styles.label}>الباقة الحالية</Text><Text style={styles.cardTitle}>{user?.plan || "Free"}</Text>
+            <Text style={styles.label}>مساحة التخزين</Text>
+            <Text style={styles.cardTitle}>{((user as User & { storageBytesUsed?: number })?.storageBytesUsed || 0) / (1024 * 1024) < 0.01 ? "أقل من 0.01" : (((user as User & { storageBytesUsed?: number })?.storageBytesUsed || 0) / (1024 * 1024)).toFixed(2)} MB مستخدمة من {user?.quota?.maxStorageMb || 100} MB</Text>
+            <Text style={styles.label}>مستندات الحساب</Text><Text style={styles.cardTitle}>{stats.documents} / {user?.quota?.maxDocsPerUser || "—"}</Text>
             <Pressable style={styles.dangerButton} onPress={() => Alert.alert("تسجيل الخروج", "هل تريد تسجيل الخروج من هذا الجهاز؟", [{ text: "إلغاء", style: "cancel" }, { text: copy.logout, style: "destructive", onPress: signOut }])}><Text style={styles.dangerText}>{copy.logout}</Text></Pressable>
             <Text style={styles.apiNote}>تتم حماية رمز الدخول في التخزين الآمن للجهاز.</Text>
           </View>
