@@ -1514,15 +1514,22 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="msg-list">
+                  <div className="msg-list" role="log" aria-live="polite" aria-relevant="additions text">
                     {messages.map((m) =>
                       m.role === "user" ? (
-                        <div key={m._id} className="user-msg">
+                        <div key={m._id} className="user-msg" dir="auto">
                           {m.content}
                         </div>
-                      ) : m.content ? (
-                        <article key={m._id} className="answer">
-                          <Markdown text={m.content} />
+                      ) : m.content || m.streaming ? (
+                        <article key={m._id} className={m.streaming ? "answer answer-streaming" : "answer"} aria-label={lang === "en" ? "Assistant response" : "إجابة المساعد"}>
+                          {m.content ? (
+                            <Markdown text={m.content} />
+                          ) : (
+                            <div className="answer-thinking" role="status">
+                              <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
+                              <span>{lang === "en" ? "Preparing an answer…" : "جارٍ إعداد الإجابة…"}</span>
+                            </div>
+                          )}
 
                           {Array.isArray(m.citations) && m.citations.length > 0 && (
                             <details className="citations-box">
@@ -1598,13 +1605,6 @@ export default function App() {
                       ) : null
                     )}
                   </div>
-
-                  {isAskingThisDoc && (
-                    <div className="loading" role="status">
-                      <span className="spinner" />
-                      {t.readingWriting}
-                    </div>
-                  )}
 
                   {notice && (
                     <div className={`notice ${notice.type === "error" ? "error" : ""}`}>
