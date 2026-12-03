@@ -44,7 +44,22 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build installable debug APK
+      - name: Bundle JavaScript into the debug APK
+        working-directory: mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/build.gradle')
+          source = path.read_text()
+          marker = 'react {'
+          if marker not in source:
+              raise SystemExit('React Native Gradle react {} block was not found')
+          if 'debuggableVariants' not in source:
+              source = source.replace(marker, marker + '\\n    debuggableVariants = []', 1)
+              path.write_text(source)
+          PY
+
+      - name: Build standalone debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon
 
