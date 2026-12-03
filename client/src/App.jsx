@@ -236,6 +236,13 @@ export default function App() {
     setLang((prev) => (prev === "ar" ? "en" : "ar"));
   }
 
+  function navigateToView(nextView) {
+    if (!["dashboard", "library", "chat"].includes(nextView)) return;
+    setViewMode(nextView);
+    if (nextView !== "chat") setViewerOpen(false);
+    if (nextView === "dashboard") loadDashboardSummary();
+  }
+
   useEffect(() => {
     setAuthToken(token);
   }, [token]);
@@ -560,13 +567,21 @@ export default function App() {
   }
 
   async function handleFile(file, allowDuplicate = false) {
-    if (!file) return;
+    if (!file || uploadAbortRef.current) return;
 
     if (!isSupportedFile(file)) {
       showNotice(
         lang === "en"
           ? "Unsupported file type. Supported: PDF, DOCX, TXT, MD, CSV, PNG, JPG, WEBP."
           : "نوع الملف غير مدعوم. الصيغ المدعومة: PDF، Word (.docx)، نصوص (.txt/.md/.csv)، وصور (PNG/JPG/WEBP).",
+        "error"
+      );
+      return;
+    }
+
+    if (!Number.isFinite(file.size) || file.size <= 0) {
+      showNotice(
+        lang === "en" ? "This file is empty or cannot be read. Choose another file." : "الملف فارغ أو تعذرت قراءته. اختر ملفاً آخر.",
         "error"
       );
       return;
@@ -615,10 +630,11 @@ export default function App() {
       });
 
       const created = r.data.document;
+      setUploadState((prev) => ({ ...prev, phase: "processing", progress: 100 }));
       const createdId = getDocId(created);
       const list = await loadDocs(createdId);
       setSelected(list.find((d) => getDocId(d) === createdId) || created);
-      setViewMode("chat");
+      navigateToView("chat");
       loadDashboardSummary();
       if (r.data?.quota) {
         setUser((u) => (u ? { ...u, quota: r.data.quota } : u));
@@ -1178,13 +1194,13 @@ export default function App() {
           </div>
 
           <nav className="topbar-nav" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
-            <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}>
+            <button type="button" className={viewMode === "dashboard" ? "active" : ""} aria-current={viewMode === "dashboard" ? "page" : undefined} onClick={() => navigateToView("dashboard")}>
               <House size={17} />{lang === "en" ? "Home" : "الرئيسية"}
             </button>
-            <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}>
+            <button type="button" className={viewMode === "library" ? "active" : ""} aria-current={viewMode === "library" ? "page" : undefined} onClick={() => navigateToView("library")}>
               <FolderOpen size={17} />{lang === "en" ? "Library" : "مكتبتي"}
             </button>
-            <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}>
+            <button type="button" className={viewMode === "chat" ? "active" : ""} aria-current={viewMode === "chat" ? "page" : undefined} onClick={() => navigateToView("chat")}>
               <MessageCircle size={17} />{lang === "en" ? "AI Assistant" : "المساعد الذكي"}
             </button>
           </nav>
@@ -1197,11 +1213,11 @@ export default function App() {
               <LifeBuoy size={17} />
             </button>
             {["admin", "owner"].includes(user.role) && (
-              <button type="button" className="topbar-icon admin-action" onClick={() => setAdminOpen(true)} title={t.adminBtn}>
+              <button type="button" className={`topbar-icon admin-action ${adminOpen ? "active" : ""}`} aria-pressed={adminOpen} onClick={() => setAdminOpen(true)} title={t.adminBtn}>
                 <ShieldAlert size={17} />
               </button>
             )}
-            <button type="button" className="topbar-icon account-action" onClick={() => setAccountOpen(true)} title={lang === "en" ? "Account" : "الحساب"}>
+            <button type="button" className={`topbar-icon account-action ${accountOpen ? "active" : ""}`} aria-pressed={accountOpen} onClick={() => setAccountOpen(true)} title={lang === "en" ? "Account" : "الحساب"}>
               <UserRound size={17} /><span>{user.name?.split(" ")[0] || (lang === "en" ? "Account" : "حسابي")}</span>
             </button>
             <button type="button" className="upload-top" disabled={busy} onClick={() => fileRef.current?.click()}>
@@ -1231,48 +1247,77 @@ export default function App() {
 
         <section className={`workspace ${viewMode === "chat" && selected && viewerOpen ? "split-active" : ""}`}>
           {uploadState.active && (
-            <div className="upload-progress-card">
+            <div className={`upload-progress-card ${uploadState.phase === "processing" ? "is-processing" : ""}`} role="status" aria-live="polite">
               <div className="upload-progress-top">
-                <span>
-                  <b>
-                    {uploadState.phase === "processing"
-                      ? t.processingDoc
-                      : `${t.uploadingProgress} (${uploadState.progress}%)`}
-                  </b>
-                  {" — "}
-                  <small>{uploadState.filename}</small>
-                </span>
-                <button type="button" className="toolbar-btn" onClick={cancelActiveUpload}>
-                  <X size={13} />
-                  {t.cancelUpload}
-                </button>
+                <div className="upload-progress-copy">
+                  <span className="upload-progress-icon"><UploadCloud size={17} /></span>
+                  <div className="upload-progress-labels">
+                    <b>
+                      {uploadState.phase === "processing"
+                        ? (lang === "en" ? "Processing document" : "جارٍ معالجة المستند")
+                        : (lang === "en" ? "Uploading document" : "جارٍ رفع المستند")}
+                    </b>
+                    <small className="upload-progress-filename" title={uploadState.filename}>{uploadState.filename}</small>
+                  </div>
+                </div>
+                <div className="upload-progress-actions">
+                  {uploadState.phase === "processing" ? (
+                    <small className="upload-processing-note">{lang === "en" ? "Extracting text and indexing…" : "استخراج النص وفهرسة الصفحات…"}</small>
+                  ) : (
+                    <bdi className="upload-progress-percent" dir="ltr">{uploadState.progress}%</bdi>
+                  )}
+                  <button type="button" className="toolbar-btn" onClick={cancelActiveUpload} aria-label={lang === "en" ? "Cancel upload" : "إلغاء الرفع"}>
+                    <X size={13} /> {t.cancelUpload}
+                  </button>
+                </div>
               </div>
-              <div className="progress-track">
+              <div
+                className={`progress-track upload-progress-track ${uploadState.phase === "processing" ? "is-indeterminate" : ""}`}
+                role="progressbar"
+                aria-label={lang === "en" ? "File upload progress" : "تقدم رفع الملف"}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadState.phase === "processing" ? undefined : uploadState.progress}
+                aria-valuetext={uploadState.phase === "processing"
+                  ? (lang === "en" ? "Processing document" : "جارٍ معالجة المستند")
+                  : `${uploadState.progress}%`}
+              >
                 <div
                   className="progress-fill"
-                  style={{ width: `${uploadState.phase === "processing" ? 100 : uploadState.progress}%` }}
+                  style={{ width: uploadState.phase === "processing" ? "38%" : `${uploadState.progress}%` }}
                 />
+              </div>
+              <div className="upload-progress-foot">
+                <span className={uploadState.phase === "uploading" ? "current" : "complete"}>{lang === "en" ? "1. Upload" : "1. الرفع"}</span>
+                <span className={uploadState.phase === "processing" ? "current" : ""}>{lang === "en" ? "2. Extract & index" : "2. استخراج وفهرسة"}</span>
               </div>
             </div>
           )}
 
           {duplicatePrompt && (
-            <div className="notice" style={{ margin: "12px 20px 0", justifyContent: "space-between", flexWrap: "wrap" }}>
-              <span>{duplicatePrompt.message}</span>
-              <div style={{ display: "flex", gap: "8px" }}>
+            <div className="upload-duplicate-card" role="alert">
+              <div className="upload-duplicate-copy">
+                <b>{lang === "en" ? "This document may already exist" : "هذا المستند موجود بالفعل على الأرجح"}</b>
+                <span>{duplicatePrompt.message}</span>
+                {duplicatePrompt.existing?.originalName && (
+                  <small>{lang === "en" ? "Existing file: " : "الملف الموجود: "}{duplicatePrompt.existing.originalName}</small>
+                )}
+              </div>
+              <div className="upload-duplicate-actions">
                 <button
                   type="button"
                   className="toolbar-btn accent"
+                  disabled={busy}
                   onClick={() => handleFile(duplicatePrompt.file, true)}
                 >
-                  {lang === "en" ? "Upload copy anyway" : "رفع نسخة رغم التكرار"}
+                  {lang === "en" ? "Upload another copy" : "رفع نسخة أخرى"}
                 </button>
                 <button
                   type="button"
                   className="toolbar-btn"
                   onClick={() => setDuplicatePrompt(null)}
                 >
-                  {lang === "en" ? "Cancel" : "إلغاء"}
+                  {lang === "en" ? "Keep existing" : "الاحتفاظ بالموجود"}
                 </button>
               </div>
             </div>
@@ -1289,25 +1334,76 @@ export default function App() {
                 </button>
               </div>
               <div className="library-tools">
-                <div className="library-search"><Search size={17} /><input value={docQuery} onChange={(e) => setDocQuery(e.target.value)} placeholder={lang === "en" ? "Search your documents" : "ابحث في مستنداتك"} /></div>
-                <span>{formatNumber(filteredDocs.length, lang)} {lang === "en" ? "files" : "ملفات"}</span>
+                <label className="library-search">
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={docQuery}
+                    onChange={(e) => setDocQuery(e.target.value)}
+                    placeholder={lang === "en" ? "Search by document name…" : "ابحث باسم المستند…"}
+                    aria-label={lang === "en" ? "Search documents" : "البحث في المستندات"}
+                  />
+                  {docQuery && (
+                    <button type="button" className="library-clear-search" onClick={() => setDocQuery("")} aria-label={lang === "en" ? "Clear search" : "مسح البحث"}>
+                      <X size={15} />
+                    </button>
+                  )}
+                </label>
+                <div className="library-tool-meta">
+                  <label className="library-sort">
+                    <span>{lang === "en" ? "Sort" : "ترتيب"}</span>
+                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label={lang === "en" ? "Sort documents" : "ترتيب المستندات"}>
+                      <option value="newest">{lang === "en" ? "Newest first" : "الأحدث أولاً"}</option>
+                      <option value="name">{lang === "en" ? "Name" : "الاسم"}</option>
+                      <option value="size">{lang === "en" ? "Largest first" : "الأكبر حجماً"}</option>
+                      <option value="pages">{lang === "en" ? "Most pages" : "الأكثر صفحات"}</option>
+                    </select>
+                  </label>
+                  <span className="library-count" aria-live="polite">
+                    {formatNumber(filteredDocs.length, lang)} / {formatNumber(docs.length, lang)} {lang === "en" ? "files" : "ملفات"}
+                  </span>
+                </div>
               </div>
               {filteredDocs.length ? (
                 <div className="library-grid">
                   {filteredDocs.map((doc) => {
                     const id = getDocId(doc);
                     const ext = (doc.originalName || "FILE").split(".").pop().toUpperCase();
+                    const meta = [
+                      ext,
+                      doc.pageCount ? formatNumber(doc.pageCount, lang) + " " + t.pageWord : null,
+                      doc.fileSize ? formatNumber(Math.max(1, Math.round(Number(doc.fileSize) / 1024)), lang) + " KB" : null
+                    ].filter(Boolean).join(" · ");
                     return (
-                      <button key={id} className="library-card" onClick={() => { setSelected(doc); setViewMode("chat"); setNotice(null); }}>
+                      <button key={id} type="button" className="library-card" onClick={() => { setSelected(doc); navigateToView("chat"); setNotice(null); }} aria-label={lang === "en" ? "Open " + doc.originalName : "فتح " + doc.originalName}>
                         <span className="library-file-icon"><FileText size={22} /></span>
-                        <span className="library-card-copy"><b>{doc.originalName}</b><small>{ext} {doc.pageCount ? "· " + formatNumber(doc.pageCount, lang) + " " + t.pageWord : ""}</small></span>
-                        <span className="library-open"><ArrowUpRight size={17} /></span>
+                        <span className="library-card-copy">
+                          <b title={doc.originalName}>{doc.originalName}</b>
+                          <small>{meta}</small>
+                        </span>
+                        <span className="library-open" aria-hidden="true"><ArrowUpRight size={17} /></span>
                       </button>
                     );
                   })}
                 </div>
+              ) : docs.length ? (
+                <div className="library-empty library-no-results">
+                  <span className="library-empty-icon"><Search size={26} /></span>
+                  <h3>{lang === "en" ? "No matching documents" : "لم نعثر على مستندات مطابقة"}</h3>
+                  <p>{lang === "en" ? "Try another name or clear your search." : "جرّب اسماً آخر أو امسح عبارة البحث."}</p>
+                  <button type="button" className="library-add library-reset-search" onClick={() => setDocQuery("")}>
+                    <X size={16} /> {lang === "en" ? "Clear search" : "مسح البحث"}
+                  </button>
+                </div>
               ) : (
-                <div className="library-empty"><span className="library-empty-icon"><FolderOpen size={28} /></span><h3>{lang === "en" ? "Your library is empty" : "مكتبتك فارغة حالياً"}</h3><p>{lang === "en" ? "Upload a PDF, Word file, or image to get started." : "ارفع ملف PDF أو Word أو صورة لتبدأ."}</p><button className="library-add" onClick={() => fileRef.current?.click()}><Plus size={17} /> {lang === "en" ? "Upload your first file" : "ارفع أول ملف"}</button></div>
+                <div className="library-empty">
+                  <span className="library-empty-icon"><FolderOpen size={28} /></span>
+                  <h3>{lang === "en" ? "Your library is empty" : "مكتبتك فارغة حالياً"}</h3>
+                  <p>{lang === "en" ? "Upload a PDF, Word file, or image to get started." : "ارفع ملف PDF أو Word أو صورة لتبدأ."}</p>
+                  <button type="button" className="library-add" disabled={busy} onClick={() => fileRef.current?.click()}>
+                    <Plus size={17} /> {lang === "en" ? "Upload your first file" : "ارفع أول ملف"}
+                  </button>
+                </div>
               )}
             </div>
           ) : viewMode === "dashboard" ? (
@@ -1317,11 +1413,12 @@ export default function App() {
               docs={docs}
               activity={dashActivity}
               onUploadClick={() => fileRef.current?.click()}
+              onOpenLibrary={() => navigateToView("library")}
               onOpenPricing={() => setPricingOpen(true)}
               onSelectDoc={(doc) => {
                 const match = docs.find((d) => getDocId(d) === getDocId(doc)) || doc;
                 setSelected(match);
-                setViewMode("chat");
+                navigateToView("chat");
               }}
             />
           ) : !selected ? (
@@ -1507,15 +1604,22 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="msg-list">
+                  <div className="msg-list" role="log" aria-live="polite" aria-relevant="additions text">
                     {messages.map((m) =>
                       m.role === "user" ? (
-                        <div key={m._id} className="user-msg">
+                        <div key={m._id} className="user-msg" dir="auto">
                           {m.content}
                         </div>
-                      ) : m.content ? (
-                        <article key={m._id} className="answer">
-                          <Markdown text={m.content} />
+                      ) : m.content || m.streaming ? (
+                        <article key={m._id} className={m.streaming ? "answer answer-streaming" : "answer"} aria-label={lang === "en" ? "Assistant response" : "إجابة المساعد"}>
+                          {m.content ? (
+                            <Markdown text={m.content} lang={lang} />
+                          ) : (
+                            <div className="answer-thinking" role="status">
+                              <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
+                              <span>{lang === "en" ? "Preparing an answer…" : "جارٍ إعداد الإجابة…"}</span>
+                            </div>
+                          )}
 
                           {Array.isArray(m.citations) && m.citations.length > 0 && (
                             <details className="citations-box">
@@ -1591,13 +1695,6 @@ export default function App() {
                       ) : null
                     )}
                   </div>
-
-                  {isAskingThisDoc && (
-                    <div className="loading" role="status">
-                      <span className="spinner" />
-                      {t.readingWriting}
-                    </div>
-                  )}
 
                   {notice && (
                     <div className={`notice ${notice.type === "error" ? "error" : ""}`}>
@@ -1678,10 +1775,10 @@ export default function App() {
       </main>
 
       <nav className="mobile-dock" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
-        <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}><House size={20} /><span>{lang === "en" ? "Home" : "الرئيسية"}</span></button>
-        <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}><FolderOpen size={20} /><span>{lang === "en" ? "Files" : "ملفاتي"}</span></button>
-        <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}><MessageCircle size={20} /><span>{lang === "en" ? "Assistant" : "المساعد"}</span></button>
-        <button onClick={() => setAccountOpen(true)}><UserRound size={20} /><span>{lang === "en" ? "Account" : "حسابي"}</span></button>
+        <button type="button" className={viewMode === "dashboard" ? "active" : ""} aria-current={viewMode === "dashboard" ? "page" : undefined} onClick={() => navigateToView("dashboard")}><House size={20} /><span>{lang === "en" ? "Home" : "الرئيسية"}</span></button>
+        <button type="button" className={viewMode === "library" ? "active" : ""} aria-current={viewMode === "library" ? "page" : undefined} onClick={() => navigateToView("library")}><FolderOpen size={20} /><span>{lang === "en" ? "Files" : "ملفاتي"}</span></button>
+        <button type="button" className={viewMode === "chat" ? "active" : ""} aria-current={viewMode === "chat" ? "page" : undefined} onClick={() => navigateToView("chat")}><MessageCircle size={20} /><span>{lang === "en" ? "Assistant" : "المساعد"}</span></button>
+        <button type="button" className={accountOpen ? "active" : ""} aria-current={accountOpen ? "page" : undefined} onClick={() => setAccountOpen(true)}><UserRound size={20} /><span>{lang === "en" ? "Account" : "حسابي"}</span></button>
       </nav>
 
       <DeleteDocumentModal
