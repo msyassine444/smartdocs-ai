@@ -54,6 +54,10 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [question, setQuestion] = useState("");
   const [tab, setTab] = useState<Tab>("documents");
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [previewText, setPreviewText] = useState("");
+  const [renameVisible, setRenameVisible] = useState(false);
+  const [renameName, setRenameName] = useState("");
 
   const selectedId = selected?._id;
 
@@ -182,6 +186,63 @@ export default function App() {
     }
   }
 
+
+  async function openPreview() {
+    if (!selected) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ document: SmartDocument & { text?: string } }>(`/documents/${selected._id}`);
+      setPreviewText(result.document.text || "لا يوجد نص مستخرج لهذا المستند.");
+      setPreviewVisible(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذّرت معاينة المستند.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function renameDocument() {
+    if (!selected || !renameName.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ document: SmartDocument }>(`/documents/${selected._id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ originalName: renameName.trim() })
+      });
+      setDocs((current) => current.map((doc) => doc._id === selected._id ? result.document : doc));
+      setSelected(result.document);
+      setRenameVisible(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذّر تغيير اسم المستند.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmDeleteDocument() {
+    if (!selected) return;
+    Alert.alert("حذف المستند", `هل تريد حذف "${selected.originalName}" وجميع محادثاته؟`, [
+      { text: "إلغاء", style: "cancel" },
+      { text: "حذف", style: "destructive", onPress: async () => {
+        setBusy(true);
+        try {
+          await api(`/documents/${selected._id}`, { method: "DELETE" });
+          const remaining = docs.filter((doc) => doc._id !== selected._id);
+          setDocs(remaining);
+          setSelected(remaining[0] || null);
+          setMessages([]);
+          setTab("documents");
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "تعذّر حذف المستند.");
+        } finally {
+          setBusy(false);
+        }
+      } }
+    ]);
+  }
+
   async function signOut() {
     await clearToken();
     setToken(null);
@@ -263,7 +324,7 @@ export default function App() {
                 <View style={styles.chatHead}>
                   <Pressable onPress={() => setTab("documents")}><Text style={styles.backLink}>› المستندات</Text></Pressable>
                   <Text numberOfLines={1} style={styles.cardTitle}>{selected.originalName}</Text>
-                  <Pressable style={styles.secondaryButton} onPress={() => sendQuestion("summarize")} disabled={busy}><Text style={styles.secondaryText}>{copy.summarize}</Text></Pressable>
+                  <View style={styles.chatActions}><Pressable style={styles.secondaryButton} onPress={() => sendQuestion("summarize")} disabled={busy}><Text style={styles.secondaryText}>{copy.summarize}</Text></Pressable><Pressable style={styles.secondaryButton} onPress={openPreview} disabled={busy}><Text style={styles.secondaryText}>معاينة النص</Text></Pressable><Pressable style={styles.secondaryButton} onPress={() => { setRenameName(selected.originalName); setRenameVisible(true); }} disabled={busy}><Text style={styles.secondaryText}>إعادة تسمية</Text></Pressable><Pressable style={styles.deleteChip} onPress={confirmDeleteDocument} disabled={busy}><Text style={styles.deleteChipText}>حذف</Text></Pressable></View>
                 </View>
                 <ScrollView style={styles.messageScroll} contentContainerStyle={styles.messageList}>
                   {messages.length === 0 && <View style={styles.emptyChat}><Text style={styles.emptyIcon}>✦</Text><Text style={styles.cardTitle}>ابدأ بسؤال عن المستند</Text><Text style={styles.muted}>الإجابات تستند إلى محتوى الملف مع مصادر الصفحات.</Text></View>}
@@ -300,6 +361,9 @@ export default function App() {
           </View>
         )}
       </View>
+
+      {previewVisible ? <View style={styles.modalBackdrop}><View style={styles.previewCard}><View style={styles.previewHeader}><Text style={styles.cardTitle}>معاينة المستند</Text><Pressable onPress={() => setPreviewVisible(false)}><Text style={styles.backLink}>إغلاق ×</Text></Pressable></View><ScrollView style={styles.previewScroll}><Text selectable style={styles.previewText}>{previewText}</Text></ScrollView></View></View> : null}
+      {renameVisible ? <View style={styles.modalBackdrop}><View style={styles.renameCard}><Text style={styles.cardTitle}>إعادة تسمية المستند</Text><TextInput value={renameName} onChangeText={setRenameName} style={styles.input} placeholder="اسم المستند" /><View style={styles.renameActions}><Pressable style={styles.secondaryButton} onPress={() => setRenameVisible(false)}><Text style={styles.secondaryText}>إلغاء</Text></Pressable><Pressable style={styles.primaryButtonSmall} onPress={renameDocument} disabled={busy}><Text style={styles.primaryText}>حفظ الاسم</Text></Pressable></View></View></View> : null}
 
       <View style={styles.tabBar}>
         <TabButton label={copy.documents} icon="▤" active={tab === "documents"} onPress={() => setTab("documents")} />
@@ -353,6 +417,16 @@ const styles = StyleSheet.create({
   documentInfo: { flex: 1, gap: 5, minWidth: 0 },
   chevron: { fontSize: 25, color: "#9AA19B" },
   chatHead: { gap: 9, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#E2E5E1" },
+  chatActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7 },
+  deleteChip: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#F8E8E4", borderRadius: 9 },
+  deleteChipText: { color: "#B3402F", fontSize: 12, fontWeight: "700" },
+  modalBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, backgroundColor: "rgba(20,25,23,.48)", justifyContent: "center", padding: 16 },
+  previewCard: { maxHeight: "86%", backgroundColor: "#fff", borderRadius: 18, padding: 18, gap: 12 },
+  previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  previewScroll: { maxHeight: 520 },
+  previewText: { color: "#252B2E", fontSize: 14, lineHeight: 25, textAlign: "left" },
+  renameCard: { backgroundColor: "#fff", borderRadius: 18, padding: 20, gap: 14 },
+  renameActions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 10 },
   backLink: { color: "#2A8C6F", fontSize: 12, fontWeight: "600" },
   secondaryButton: { alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#E3F1EC", borderRadius: 9 },
   secondaryText: { color: "#1E6B55", fontSize: 12, fontWeight: "600" },
