@@ -14,6 +14,8 @@ type User = {
   id?: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
+  role?: string;
   plan?: string;
   quota?: { maxDocsPerUser?: number; dailyAiUsed?: number; dailyAiLimit?: number; maxStorageMb?: number };
 };
@@ -46,6 +48,16 @@ export default function App() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [changedPassword, setChangedPassword] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
+  const [accountNotice, setAccountNotice] = useState("");
   const [registerMode, setRegisterMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -134,6 +146,79 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function requestPasswordReset() {
+    if (!recoveryEmail.trim()) { setError("أدخل بريدك الإلكتروني."); return; }
+    setBusy(true); setError("");
+    try {
+      const result = await api<{ message: string }>("/auth/forgot-password", {
+        method: "POST", body: JSON.stringify({ email: recoveryEmail.trim() })
+      });
+      setAccountNotice(result.message);
+      setResetMode(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذّر إرسال طلب الاستعادة."); }
+    finally { setBusy(false); }
+  }
+
+  async function completePasswordReset() {
+    if (!resetToken.trim() || newPassword.length < 8) { setError("أدخل رمز الاستعادة وكلمة مرور من 8 أحرف على الأقل."); return; }
+    setBusy(true); setError("");
+    try {
+      const result = await api<{ message: string }>("/auth/reset-password", {
+        method: "POST", body: JSON.stringify({ token: resetToken.trim(), newPassword })
+      });
+      setAccountNotice(result.message);
+      setResetMode(false); setRecoveryMode(false); setPassword(""); setResetToken(""); setNewPassword("");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذّرت إعادة تعيين كلمة المرور."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveProfile() {
+    if (!profileName.trim()) { setError("الاسم مطلوب."); return; }
+    setBusy(true); setError(""); setAccountNotice("");
+    try {
+      const result = await api<{ user: User; message: string }>("/auth/profile", {
+        method: "PATCH", body: JSON.stringify({ name: profileName.trim() })
+      });
+      setUser(result.user); setAccountNotice(result.message);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذّر تحديث الاسم."); }
+    finally { setBusy(false); }
+  }
+
+  async function updatePassword() {
+    if (!currentPassword || changedPassword.length < 8) { setError("أدخل كلمة المرور الحالية والجديدة (8 أحرف على الأقل)."); return; }
+    setBusy(true); setError(""); setAccountNotice("");
+    try {
+      const result = await api<{ token: string; message: string }>("/auth/change-password", {
+        method: "POST", body: JSON.stringify({ currentPassword, newPassword: changedPassword })
+      });
+      await saveToken(result.token); setToken(result.token);
+      setCurrentPassword(""); setChangedPassword(""); setAccountNotice(result.message);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذّر تغيير كلمة المرور."); }
+    finally { setBusy(false); }
+  }
+
+  async function resendVerification() {
+    setBusy(true); setError(""); setAccountNotice("");
+    try {
+      const result = await api<{ message: string }>("/auth/resend-verification", { method: "POST" });
+      setAccountNotice(result.message);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذّر إعادة إرسال رابط التفعيل."); }
+    finally { setBusy(false); }
+  }
+
+  async function verifyEmail() {
+    if (!verificationToken.trim()) { setError("أدخل رمز التفعيل من البريد الإلكتروني."); return; }
+    setBusy(true); setError(""); setAccountNotice("");
+    try {
+      const result = await api<{ token: string; user: User; message: string }>("/auth/verify-email", {
+        method: "POST", body: JSON.stringify({ token: verificationToken.trim() })
+      });
+      await saveToken(result.token); setToken(result.token); setUser(result.user);
+      setVerificationToken(""); setAccountNotice(result.message);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذّر تفعيل البريد."); }
+    finally { setBusy(false); }
   }
 
   async function uploadDocument() {
@@ -271,9 +356,11 @@ export default function App() {
           <Pressable style={styles.primaryButton} onPress={authenticate} disabled={busy}>
             {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{registerMode ? copy.register : copy.login}</Text>}
           </Pressable>
-          <Pressable onPress={() => { setRegisterMode(!registerMode); setError(""); }}>
+          {!registerMode ? <Pressable onPress={() => { setRecoveryMode(true); setRecoveryEmail(email); setError(""); }}><Text style={styles.switchText}>نسيت كلمة المرور؟</Text></Pressable> : null}
+          <Pressable onPress={() => { setRegisterMode(!registerMode); setRecoveryMode(false); setResetMode(false); setError(""); }}>
             <Text style={styles.switchText}>{registerMode ? "لديك حساب؟ تسجيل الدخول" : "ليس لديك حساب؟ أنشئ حساباً"}</Text>
           </Pressable>
+          </>}
         </View>
         <Text style={styles.apiNote}>API: {API_BASE}</Text>
       </View>
@@ -349,16 +436,36 @@ export default function App() {
         )}
 
         {tab === "account" && (
-          <View style={styles.accountCard}>
+          <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: 24 }}>
+        <View style={styles.accountCard}>
             <Text style={styles.heading}>حسابك</Text>
             <Text style={styles.muted}>إدارة جلسة SmartDocs AI</Text>
             <Text style={styles.accountName}>{user?.name || "مستخدم SmartDocs"}</Text>
             <Text style={styles.muted}>{user?.email}</Text>
             <View style={styles.divider} />
+            {accountNotice ? <Text style={styles.successText}>{accountNotice}</Text> : null}
+            <Text style={styles.label}>الاسم الظاهر</Text>
+            <TextInput value={profileName || user?.name || ""} onChangeText={setProfileName} style={styles.input} placeholder="اسمك" />
+            <Pressable style={styles.secondaryButton} onPress={saveProfile} disabled={busy}><Text style={styles.secondaryText}>حفظ الاسم</Text></Pressable>
+            <View style={styles.divider} />
+            <Text style={styles.label}>حالة البريد الإلكتروني</Text>
+            <Text style={styles.cardTitle}>{user?.emailVerified ? "تم التفعيل ✓" : "لم يتم التفعيل بعد"}</Text>
+            {!user?.emailVerified ? <>
+              <Pressable style={styles.secondaryButton} onPress={resendVerification} disabled={busy}><Text style={styles.secondaryText}>إعادة إرسال رابط التفعيل</Text></Pressable>
+              <TextInput value={verificationToken} onChangeText={setVerificationToken} autoCapitalize="none" style={styles.input} placeholder="رمز التفعيل من البريد" textAlign="left" />
+              <Pressable style={styles.secondaryButton} onPress={verifyEmail} disabled={busy}><Text style={styles.secondaryText}>تفعيل البريد بالرمز</Text></Pressable>
+            </> : null}
+            <View style={styles.divider} />
+            <Text style={styles.label}>تغيير كلمة المرور</Text>
+            <TextInput value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry style={styles.input} placeholder="كلمة المرور الحالية" />
+            <TextInput value={changedPassword} onChangeText={setChangedPassword} secureTextEntry style={styles.input} placeholder="كلمة المرور الجديدة (8 أحرف)" />
+            <Pressable style={styles.secondaryButton} onPress={updatePassword} disabled={busy}><Text style={styles.secondaryText}>تحديث كلمة المرور</Text></Pressable>
+            <View style={styles.divider} />
             <Text style={styles.label}>الباقة الحالية</Text><Text style={styles.cardTitle}>{user?.plan || "Free"}</Text>
             <Pressable style={styles.dangerButton} onPress={() => Alert.alert("تسجيل الخروج", "هل تريد تسجيل الخروج من هذا الجهاز؟", [{ text: "إلغاء", style: "cancel" }, { text: copy.logout, style: "destructive", onPress: signOut }])}><Text style={styles.dangerText}>{copy.logout}</Text></Pressable>
             <Text style={styles.apiNote}>تتم حماية رمز الدخول في التخزين الآمن للجهاز.</Text>
           </View>
+          </ScrollView>
         )}
       </View>
 
@@ -450,6 +557,7 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: "#E2E5E1", marginVertical: 12 },
   dangerButton: { minHeight: 46, borderRadius: 12, backgroundColor: "#F8E8E4", alignItems: "center", justifyContent: "center", marginTop: 18 },
   dangerText: { color: "#B3402F", fontWeight: "700", fontSize: 13 },
+  successText: { color: "#1E6B55", fontSize: 12, lineHeight: 20, backgroundColor: "#E3F1EC", borderRadius: 9, padding: 10 },
   tabBar: { flexDirection: "row", justifyContent: "space-around", backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#E2E5E1", paddingTop: 8, paddingBottom: Platform.OS === "ios" ? 24 : 10 },
   tabItem: { minWidth: 82, minHeight: 48, alignItems: "center", justifyContent: "center", gap: 3 },
   tabIcon: { color: "#89918A", fontSize: 18 },
