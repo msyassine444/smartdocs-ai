@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { Copy, Check } from "lucide-react";
 
 function renderInline(text) {
   const parts = [];
@@ -46,11 +47,38 @@ function parseTableCells(line) {
     .map((cell) => cell.trim());
 }
 
+function CodeBlock({ code, language, lang = "ar" }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="md-code-block">
+      <div className="md-code-toolbar">
+        <span className="md-code-language">{language || (lang === "en" ? "Code" : "كود")}</span>
+        <button type="button" className="md-code-copy" onClick={copyCode} aria-label={copied ? (lang === "en" ? "Code copied" : "تم نسخ الكود") : (lang === "en" ? "Copy code" : "نسخ الكود")}>
+          {copied ? <Check size={13} /> : <Copy size={13} />}
+          <span>{copied ? (lang === "en" ? "Copied" : "تم النسخ") : (lang === "en" ? "Copy" : "نسخ")}</span>
+        </button>
+      </div>
+      <pre dir="ltr" data-lang={language || undefined}><code>{code}</code></pre>
+    </div>
+  );
+}
+
 /**
  * Minimal, XSS-safe Markdown renderer supporting headings, lists, blockquotes,
  * fenced code blocks, inline formatting, and tables.
  */
-export default function Markdown({ text }) {
+export default function Markdown({ text, lang = "ar" }) {
   const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
   const blocks = [];
   let list = null;
@@ -138,9 +166,7 @@ export default function Markdown({ text }) {
         codeLines = [];
       } else {
         blocks.push(
-          <pre key={`code-${i}`} dir="ltr" data-lang={codeLang || undefined}>
-            <code>{codeLines.join("\n")}</code>
-          </pre>
+          <CodeBlock key={`code-${i}`} code={codeLines.join("\n")} language={codeLang} lang={lang} />
         );
         inCode = false;
         codeLang = "";
@@ -205,9 +231,7 @@ export default function Markdown({ text }) {
 
   if (inCode && codeLines.length) {
     blocks.push(
-      <pre key="code-unclosed" dir="ltr">
-        <code>{codeLines.join("\n")}</code>
-      </pre>
+      <CodeBlock key="code-unclosed" code={codeLines.join("\n")} language={codeLang} lang={lang} />
     );
   }
 
