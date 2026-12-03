@@ -4,14 +4,21 @@ import User from "../models/User.js";
 import { getConfiguredEnv } from "../utils/env.js";
 
 /**
- * Promote user to admin ONLY if ADMIN_EMAIL is explicitly set in environment,
- * matches the user's email, AND the user's email is verified.
+ * The verified ADMIN_EMAIL is the immutable primary owner identity.
+ * Other admins remain ordinary admins and cannot promote themselves.
  */
+export function isProtectedOwner(user) {
+  return user?.role === "owner";
+}
+
 export async function syncEnvAdminRole(user) {
   if (!user) return user;
   const adminEmail = getConfiguredEnv("ADMIN_EMAIL").toLowerCase();
-  if (adminEmail && user.emailVerified === true && user.email?.toLowerCase() === adminEmail && user.role !== "admin") {
-    user.role = "admin";
+  const isConfiguredOwner =
+    adminEmail && user.emailVerified === true && user.email?.toLowerCase() === adminEmail;
+
+  if (isConfiguredOwner && user.role !== "owner") {
+    user.role = "owner";
     await user.save().catch(() => {});
   }
   return user;
@@ -59,7 +66,7 @@ export async function requireAuth(req, res, next) {
 }
 
 export function requireAdmin(req, res, next) {
-  if (req.userRole !== "admin") {
+  if (!["admin", "owner"].includes(req.userRole)) {
     return res.status(403).json({ message: "صلاحية غير كافية. هذه الصفحة مخصصة للمسؤولين فقط." });
   }
   next();
