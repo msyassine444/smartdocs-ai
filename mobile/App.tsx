@@ -22,6 +22,18 @@ type User = {
 
 type Tab = "documents" | "chat" | "account";
 
+function extractEmailToken(value: string, key: "verify_token" | "reset_token") {
+  const input = value.trim();
+  if (!input) return "";
+  try {
+    const parsed = new URL(input);
+    return parsed.searchParams.get(key) || input;
+  } catch {
+    const match = input.match(new RegExp(`(?:[?&])${key}=([^&#\\s]+)`));
+    return match ? decodeURIComponent(match[1]) : input;
+  }
+}
+
 const copy = {
   brand: "SmartDocs",
   tagline: "مستنداتك… مفهومة بذكاء",
@@ -162,11 +174,12 @@ export default function App() {
   }
 
   async function completePasswordReset() {
-    if (!resetToken.trim() || newPassword.length < 8) { setError("أدخل رمز الاستعادة وكلمة مرور من 8 أحرف على الأقل."); return; }
+    const tokenValue = extractEmailToken(resetToken, "reset_token");
+    if (!tokenValue || newPassword.length < 8) { setError("ألصق رابط الاستعادة من البريد وأدخل كلمة مرور من 8 أحرف على الأقل."); return; }
     setBusy(true); setError("");
     try {
       const result = await api<{ message: string }>("/auth/reset-password", {
-        method: "POST", body: JSON.stringify({ token: resetToken.trim(), newPassword })
+        method: "POST", body: JSON.stringify({ token: tokenValue, newPassword })
       });
       setAccountNotice(result.message);
       setResetMode(false); setRecoveryMode(false); setPassword(""); setResetToken(""); setNewPassword("");
@@ -210,11 +223,12 @@ export default function App() {
   }
 
   async function verifyEmail() {
-    if (!verificationToken.trim()) { setError("أدخل رمز التفعيل من البريد الإلكتروني."); return; }
+    const tokenValue = extractEmailToken(verificationToken, "verify_token");
+    if (!tokenValue) { setError("ألصق رابط التفعيل من البريد الإلكتروني."); return; }
     setBusy(true); setError(""); setAccountNotice("");
     try {
       const result = await api<{ token: string; user: User; message: string }>("/auth/verify-email", {
-        method: "POST", body: JSON.stringify({ token: verificationToken.trim() })
+        method: "POST", body: JSON.stringify({ token: tokenValue })
       });
       await saveToken(result.token); setToken(result.token); setUser(result.user);
       setVerificationToken(""); setAccountNotice(result.message);
@@ -366,7 +380,7 @@ export default function App() {
           <Text style={styles.muted}>ادخل إلى مساحة مستنداتك الآمنة.</Text>
           {recoveryMode ? (resetMode ? <>
             <Text style={styles.label}>رمز الاستعادة من البريد</Text>
-            <TextInput value={resetToken} onChangeText={setResetToken} autoCapitalize="none" style={styles.input} placeholder="ألصق الرمز هنا" textAlign="left" />
+            <TextInput value={resetToken} onChangeText={setResetToken} autoCapitalize="none" style={styles.input} placeholder="ألصق رابط الاستعادة أو الرمز" textAlign="left" />
             <Text style={styles.label}>كلمة المرور الجديدة</Text>
             <TextInput value={newPassword} onChangeText={setNewPassword} secureTextEntry style={styles.input} placeholder="8 أحرف على الأقل" textAlign="left" />
             <Pressable style={styles.primaryButton} onPress={completePasswordReset} disabled={busy}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>حفظ كلمة المرور</Text>}</Pressable>
@@ -484,7 +498,7 @@ export default function App() {
             <Text style={styles.cardTitle}>{user?.emailVerified ? "تم التفعيل ✓" : "لم يتم التفعيل بعد"}</Text>
             {!user?.emailVerified ? <>
               <Pressable style={styles.secondaryButton} onPress={resendVerification} disabled={busy}><Text style={styles.secondaryText}>إعادة إرسال رابط التفعيل</Text></Pressable>
-              <TextInput value={verificationToken} onChangeText={setVerificationToken} autoCapitalize="none" style={styles.input} placeholder="رمز التفعيل من البريد" textAlign="left" />
+              <TextInput value={verificationToken} onChangeText={setVerificationToken} autoCapitalize="none" style={styles.input} placeholder="ألصق رابط التفعيل أو الرمز" textAlign="left" />
               <Pressable style={styles.secondaryButton} onPress={verifyEmail} disabled={busy}><Text style={styles.secondaryText}>تفعيل البريد بالرمز</Text></Pressable>
             </> : null}
             <View style={styles.divider} />
