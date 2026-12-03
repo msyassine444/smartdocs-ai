@@ -625,7 +625,7 @@ export default function App() {
       const createdId = getDocId(created);
       const list = await loadDocs(createdId);
       setSelected(list.find((d) => getDocId(d) === createdId) || created);
-      setViewMode("chat");
+      navigateToView("chat");
       loadDashboardSummary();
       if (r.data?.quota) {
         setUser((u) => (u ? { ...u, quota: r.data.quota } : u));
@@ -1685,9 +1685,9 @@ export default function App() {
       </main>
 
       <nav className="mobile-dock" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
-        <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}><House size={20} /><span>{lang === "en" ? "Home" : "الرئيسية"}</span></button>
-        <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}><FolderOpen size={20} /><span>{lang === "en" ? "Files" : "ملفاتي"}</span></button>
-        <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}><MessageCircle size={20} /><span>{lang === "en" ? "Assistant" : "المساعد"}</span></button>
+        <button type="button" className={viewMode === "dashboard" ? "active" : ""} aria-current={viewMode === "dashboard" ? "page" : undefined} onClick={() => navigateToView("dashboard")}><House size={20} /><span>{lang === "en" ? "Home" : "الرئيسية"}</span></button>
+        <button type="button" className={viewMode === "library" ? "active" : ""} aria-current={viewMode === "library" ? "page" : undefined} onClick={() => navigateToView("library")}><FolderOpen size={20} /><span>{lang === "en" ? "Files" : "ملفاتي"}</span></button>
+        <button type="button" className={viewMode === "chat" ? "active" : ""} aria-current={viewMode === "chat" ? "page" : undefined} onClick={() => navigateToView("chat")}><MessageCircle size={20} /><span>{lang === "en" ? "Assistant" : "المساعد"}</span></button>
         <button type="button" className={accountOpen ? "active" : ""} aria-current={accountOpen ? "page" : undefined} onClick={() => setAccountOpen(true)}><UserRound size={20} /><span>{lang === "en" ? "Account" : "حسابي"}</span></button>
       </nav>
 
