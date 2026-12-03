@@ -1296,25 +1296,76 @@ export default function App() {
                 </button>
               </div>
               <div className="library-tools">
-                <div className="library-search"><Search size={17} /><input value={docQuery} onChange={(e) => setDocQuery(e.target.value)} placeholder={lang === "en" ? "Search your documents" : "ابحث في مستنداتك"} /></div>
-                <span>{formatNumber(filteredDocs.length, lang)} {lang === "en" ? "files" : "ملفات"}</span>
+                <label className="library-search">
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={docQuery}
+                    onChange={(e) => setDocQuery(e.target.value)}
+                    placeholder={lang === "en" ? "Search by document name…" : "ابحث باسم المستند…"}
+                    aria-label={lang === "en" ? "Search documents" : "البحث في المستندات"}
+                  />
+                  {docQuery && (
+                    <button type="button" className="library-clear-search" onClick={() => setDocQuery("")} aria-label={lang === "en" ? "Clear search" : "مسح البحث"}>
+                      <X size={15} />
+                    </button>
+                  )}
+                </label>
+                <div className="library-tool-meta">
+                  <label className="library-sort">
+                    <span>{lang === "en" ? "Sort" : "ترتيب"}</span>
+                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label={lang === "en" ? "Sort documents" : "ترتيب المستندات"}>
+                      <option value="newest">{lang === "en" ? "Newest first" : "الأحدث أولاً"}</option>
+                      <option value="name">{lang === "en" ? "Name" : "الاسم"}</option>
+                      <option value="size">{lang === "en" ? "Largest first" : "الأكبر حجماً"}</option>
+                      <option value="pages">{lang === "en" ? "Most pages" : "الأكثر صفحات"}</option>
+                    </select>
+                  </label>
+                  <span className="library-count" aria-live="polite">
+                    {formatNumber(filteredDocs.length, lang)} / {formatNumber(docs.length, lang)} {lang === "en" ? "files" : "ملفات"}
+                  </span>
+                </div>
               </div>
               {filteredDocs.length ? (
                 <div className="library-grid">
                   {filteredDocs.map((doc) => {
                     const id = getDocId(doc);
                     const ext = (doc.originalName || "FILE").split(".").pop().toUpperCase();
+                    const meta = [
+                      ext,
+                      doc.pageCount ? formatNumber(doc.pageCount, lang) + " " + t.pageWord : null,
+                      doc.fileSize ? formatNumber(Math.max(1, Math.round(Number(doc.fileSize) / 1024)), lang) + " KB" : null
+                    ].filter(Boolean).join(" · ");
                     return (
-                      <button key={id} className="library-card" onClick={() => { setSelected(doc); navigateToView("chat"); setNotice(null); }}>
+                      <button key={id} type="button" className="library-card" onClick={() => { setSelected(doc); navigateToView("chat"); setNotice(null); }} aria-label={lang === "en" ? "Open " + doc.originalName : "فتح " + doc.originalName}>
                         <span className="library-file-icon"><FileText size={22} /></span>
-                        <span className="library-card-copy"><b>{doc.originalName}</b><small>{ext} {doc.pageCount ? "· " + formatNumber(doc.pageCount, lang) + " " + t.pageWord : ""}</small></span>
-                        <span className="library-open"><ArrowUpRight size={17} /></span>
+                        <span className="library-card-copy">
+                          <b title={doc.originalName}>{doc.originalName}</b>
+                          <small>{meta}</small>
+                        </span>
+                        <span className="library-open" aria-hidden="true"><ArrowUpRight size={17} /></span>
                       </button>
                     );
                   })}
                 </div>
+              ) : docs.length ? (
+                <div className="library-empty library-no-results">
+                  <span className="library-empty-icon"><Search size={26} /></span>
+                  <h3>{lang === "en" ? "No matching documents" : "لم نعثر على مستندات مطابقة"}</h3>
+                  <p>{lang === "en" ? "Try another name or clear your search." : "جرّب اسماً آخر أو امسح عبارة البحث."}</p>
+                  <button type="button" className="library-add library-reset-search" onClick={() => setDocQuery("")}>
+                    <X size={16} /> {lang === "en" ? "Clear search" : "مسح البحث"}
+                  </button>
+                </div>
               ) : (
-                <div className="library-empty"><span className="library-empty-icon"><FolderOpen size={28} /></span><h3>{lang === "en" ? "Your library is empty" : "مكتبتك فارغة حالياً"}</h3><p>{lang === "en" ? "Upload a PDF, Word file, or image to get started." : "ارفع ملف PDF أو Word أو صورة لتبدأ."}</p><button className="library-add" onClick={() => fileRef.current?.click()}><Plus size={17} /> {lang === "en" ? "Upload your first file" : "ارفع أول ملف"}</button></div>
+                <div className="library-empty">
+                  <span className="library-empty-icon"><FolderOpen size={28} /></span>
+                  <h3>{lang === "en" ? "Your library is empty" : "مكتبتك فارغة حالياً"}</h3>
+                  <p>{lang === "en" ? "Upload a PDF, Word file, or image to get started." : "ارفع ملف PDF أو Word أو صورة لتبدأ."}</p>
+                  <button type="button" className="library-add" disabled={busy} onClick={() => fileRef.current?.click()}>
+                    <Plus size={17} /> {lang === "en" ? "Upload your first file" : "ارفع أول ملف"}
+                  </button>
+                </div>
               )}
             </div>
           ) : viewMode === "dashboard" ? (
