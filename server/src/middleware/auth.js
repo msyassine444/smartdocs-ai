@@ -27,7 +27,8 @@ export async function syncEnvAdminRole(user) {
       user.status = "active";
       changed = true;
     }
-    if (changed) await user.save().catch(() => {});
+    // Do not authenticate with an owner role/status change that was not persisted.
+    if (changed) await user.save();
   }
   return user;
 }
