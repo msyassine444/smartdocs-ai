@@ -378,6 +378,16 @@ router.delete("/account", requireAuth, async (req, res, next) => {
 
     const matches = await bcrypt.compare(password, user.passwordHash);
     if (!matches) return res.status(401).json({ message: "كلمة المرور غير صحيحة." });
+    if (user.role === "owner") {
+      recordAudit({
+        level: "warn",
+        category: "security",
+        action: "owner_self_deletion_blocked",
+        actor: user._id,
+        ip: req.ip
+      });
+      return res.status(403).json({ message: "لا يمكن حذف حساب المالك الأساسي من داخل التطبيق." });
+    }
 
     await Promise.all([
       Message.deleteMany({ owner: req.userId }),
