@@ -59,3 +59,13 @@ The repository includes `eas.json` profiles:
 - iOS production archive: `eas build --platform ios --profile production`
 
 Before the first build, install the EAS CLI, sign in to an Expo account, and run `eas build:configure` from this directory. This links the app to an EAS project and may add project metadata. Store distribution still requires the relevant Apple/Google developer accounts and store review. The preview iOS profile targets physical-device internal distribution; EAS/Apple may require registering device UDIDs and valid Apple signing credentials. For TestFlight/App Store distribution, use the production profile.
+
+## Build a test APK with GitHub Actions
+
+1. Open the repository's **Actions** tab.
+2. Select **Android preview APK**.
+3. Choose **Run workflow** and select `feature/native-app-responsive-redesign`.
+4. When the run succeeds, open the run and download the `smartdocs-android-debug-apk` artifact.
+5. Extract the ZIP and install `app-debug.apk` on an Android test device.
+
+This is a debug/testing APK, not a Play Store release. It uses the production API URL configured in `mobile/src/api.ts` unless `EXPO_PUBLIC_API_URL` is set during the build. Do not use real sensitive documents during testing. The workflow builds the APK in GitHub Actions; it does not publish the app.
