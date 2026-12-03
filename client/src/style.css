@@ -5733,3 +5733,80 @@ input, textarea, select { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .upload-progress-track.is-indeterminate .progress-fill { animation: none; width: 100%; transform: none; }
 }
+
+
+/* Conversation experience — Phase 9: copyable code blocks */
+.answer .md-code-block {
+  min-width: 0;
+  max-width: 100%;
+  margin: 1em 0;
+  overflow: hidden;
+  border: 1px solid var(--sd-border, var(--line));
+  border-radius: 13px;
+  background: var(--sd-surface-muted, var(--sunken));
+}
+.answer .md-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 5px 9px 5px 12px;
+  border-bottom: 1px solid var(--sd-border, var(--line));
+  background: var(--sd-surface, var(--surface));
+}
+.answer .md-code-language {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sd-text-muted, var(--muted));
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.answer .md-code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--sd-border, var(--line));
+  border-radius: 8px;
+  background: var(--sd-surface, var(--surface));
+  color: var(--sd-text-secondary, var(--muted));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.answer .md-code-copy:hover { border-color: var(--sd-accent, var(--accent)); color: var(--sd-accent, var(--accent)); }
+.answer .md-code-copy:focus-visible { outline: 2px solid var(--sd-accent, var(--accent)); outline-offset: 2px; }
+.answer .md-code-block pre {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sd-text, var(--ink));
+  font-size: 13px;
+  line-height: 1.75;
+  -webkit-overflow-scrolling: touch;
+}
+.answer .md-code-block pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  white-space: pre;
+}
+@media (max-width: 760px) {
+  .answer .md-code-toolbar { min-height: 42px; }
+  .answer .md-code-block pre { padding: 12px; font-size: 12px; }
+  .answer .md-code-copy { min-height: 36px; }
+}
