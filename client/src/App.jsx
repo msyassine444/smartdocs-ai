@@ -108,7 +108,6 @@ export default function App() {
   });
   const [duplicatePrompt, setDuplicatePrompt] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [ocrMode, setOcrMode] = useState(false);
@@ -1169,7 +1168,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)} />}
 
 
 
@@ -1177,7 +1175,6 @@ export default function App() {
         <header className="topbar">
           <div className="topbar-brand">
             <div className="wordmark"><i className="dot" aria-hidden="true" />SmartDocs</div>
-            <span className="brand-status"><i /> {lang === "en" ? "AI workspace" : "مساحة عمل ذكية"}</span>
           </div>
 
           <nav className="topbar-nav" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
@@ -1283,11 +1280,9 @@ export default function App() {
 
           {viewMode === "library" ? (
             <div className="library-page">
-              <div className="page-eyebrow"><FolderOpen size={15} /> {lang === "en" ? "YOUR WORKSPACE" : "مساحة عملك"}</div>
               <div className="library-heading">
                 <div>
                   <h1>{lang === "en" ? "Your documents" : "مستنداتك"}</h1>
-                  <p>{lang === "en" ? "Everything you upload, organized in one place." : "كل ملفاتك في مكان واحد، جاهزة للبحث والفهم."}</p>
                 </div>
                 <button className="library-add" disabled={busy} onClick={() => fileRef.current?.click()}>
                   <Plus size={17} /> {lang === "en" ? "Add document" : "إضافة مستند"}
@@ -1323,7 +1318,6 @@ export default function App() {
               activity={dashActivity}
               onUploadClick={() => fileRef.current?.click()}
               onOpenPricing={() => setPricingOpen(true)}
-              onOpenSupport={() => setSupportOpen(true)}
               onSelectDoc={(doc) => {
                 const match = docs.find((d) => getDocId(d) === getDocId(doc)) || doc;
                 setSelected(match);
