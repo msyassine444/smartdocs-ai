@@ -108,7 +108,6 @@ export default function App() {
   });
   const [duplicatePrompt, setDuplicatePrompt] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [ocrMode, setOcrMode] = useState(false);
@@ -1169,7 +1168,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)} />}
 
 
 
@@ -1320,7 +1318,6 @@ export default function App() {
               activity={dashActivity}
               onUploadClick={() => fileRef.current?.click()}
               onOpenPricing={() => setPricingOpen(true)}
-              onOpenSupport={() => setSupportOpen(true)}
               onSelectDoc={(doc) => {
                 const match = docs.find((d) => getDocId(d) === getDocId(doc)) || doc;
                 setSelected(match);
