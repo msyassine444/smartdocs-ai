@@ -345,24 +345,39 @@ export default function App() {
         <View style={styles.brandMark}><View style={styles.brandDot} /><Text style={styles.brand}>{copy.brand}</Text></View>
         <Text style={styles.tagline}>{copy.tagline}</Text>
         <View style={styles.authCard}>
-          <Text style={styles.heading}>{registerMode ? copy.register : copy.login}</Text>
+          <Text style={styles.heading}>{recoveryMode ? (resetMode ? "تعيين كلمة مرور جديدة" : "استعادة كلمة المرور") : registerMode ? copy.register : copy.login}</Text>
           <Text style={styles.muted}>ادخل إلى مساحة مستنداتك الآمنة.</Text>
-          {registerMode ? <><Text style={styles.label}>الاسم</Text><TextInput value={name} onChangeText={setName} style={styles.input} placeholder="اسمك الكامل" /></> : null}
-          <Text style={styles.label}>{copy.email}</Text>
-          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="name@example.com" textAlign="left" />
-          <Text style={styles.label}>{copy.password}</Text>
-          <TextInput value={password} onChangeText={setPassword} secureTextEntry style={styles.input} placeholder="••••••••" textAlign="left" />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable style={styles.primaryButton} onPress={authenticate} disabled={busy}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{registerMode ? copy.register : copy.login}</Text>}
-          </Pressable>
-          {!registerMode ? <Pressable onPress={() => { setRecoveryMode(true); setRecoveryEmail(email); setError(""); }}><Text style={styles.switchText}>نسيت كلمة المرور؟</Text></Pressable> : null}
-          <Pressable onPress={() => { setRegisterMode(!registerMode); setRecoveryMode(false); setResetMode(false); setError(""); }}>
-            <Text style={styles.switchText}>{registerMode ? "لديك حساب؟ تسجيل الدخول" : "ليس لديك حساب؟ أنشئ حساباً"}</Text>
-          </Pressable>
+          {recoveryMode ? (resetMode ? <>
+            <Text style={styles.label}>رمز الاستعادة من البريد</Text>
+            <TextInput value={resetToken} onChangeText={setResetToken} autoCapitalize="none" style={styles.input} placeholder="ألصق الرمز هنا" textAlign="left" />
+            <Text style={styles.label}>كلمة المرور الجديدة</Text>
+            <TextInput value={newPassword} onChangeText={setNewPassword} secureTextEntry style={styles.input} placeholder="8 أحرف على الأقل" textAlign="left" />
+            <Pressable style={styles.primaryButton} onPress={completePasswordReset} disabled={busy}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>حفظ كلمة المرور</Text>}</Pressable>
+          </> : <>
+            <Text style={styles.label}>{copy.email}</Text>
+            <TextInput value={recoveryEmail} onChangeText={setRecoveryEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="name@example.com" textAlign="left" />
+            <Pressable style={styles.primaryButton} onPress={requestPasswordReset} disabled={busy}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>إرسال رابط الاستعادة</Text>}</Pressable>
+          </>) : <>
+            {registerMode ? <>
+              <Text style={styles.label}>الاسم</Text>
+              <TextInput value={name} onChangeText={setName} style={styles.input} placeholder="اسمك الكامل" />
+            </> : null}
+            <Text style={styles.label}>{copy.email}</Text>
+            <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="name@example.com" textAlign="left" />
+            <Text style={styles.label}>{copy.password}</Text>
+            <TextInput value={password} onChangeText={setPassword} secureTextEntry style={styles.input} placeholder="••••••••" textAlign="left" />
+            <Pressable style={styles.primaryButton} onPress={authenticate} disabled={busy}>
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{registerMode ? copy.register : copy.login}</Text>}
+            </Pressable>
+            {!registerMode ? <Pressable onPress={() => { setRecoveryMode(true); setRecoveryEmail(email); setError(""); }}><Text style={styles.switchText}>نسيت كلمة المرور؟</Text></Pressable> : null}
+            <Pressable onPress={() => { setRegisterMode(!registerMode); setError(""); }}>
+              <Text style={styles.switchText}>{registerMode ? "لديك حساب؟ تسجيل الدخول" : "ليس لديك حساب؟ أنشئ حساباً"}</Text>
+            </Pressable>
           </>}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {recoveryMode ? <Pressable onPress={() => { setRecoveryMode(false); setResetMode(false); setError(""); }}><Text style={styles.switchText}>العودة إلى تسجيل الدخول</Text></Pressable> : null}
+          {accountNotice ? <Text style={styles.successText}>{accountNotice}</Text> : null}
         </View>
-        <Text style={styles.apiNote}>API: {API_BASE}</Text>
       </View>
     );
   }
