@@ -8,7 +8,13 @@ import { getConfiguredEnv } from "../utils/env.js";
  * Other admins remain ordinary admins and cannot promote themselves.
  */
 export function isProtectedOwner(user) {
-  return user?.role === "owner";
+  if (user?.role === "owner") return true;
+  const adminEmail = getConfiguredEnv("ADMIN_EMAIL").toLowerCase();
+  return Boolean(
+    adminEmail &&
+    user?.emailVerified === true &&
+    user?.email?.toLowerCase() === adminEmail
+  );
 }
 
 export async function syncEnvAdminRole(user) {
