@@ -207,6 +207,18 @@ router.patch("/users/:id", async (req, res, next) => {
     if (!target) return res.status(404).json({ message: "المستخدم غير موجود." });
 
     const { role, status, plan, subscriptionStatus } = req.body || {};
+    if (target.role === "owner") {
+      recordAudit({
+        level: "warn",
+        category: "security",
+        action: "admin_owner_mutation_blocked",
+        actor: req.userId,
+        target: String(target._id),
+        ip: req.ip
+      });
+      return res.status(403).json({ message: "لا يمكن لأي مسؤول تعديل حساب المالك الأساسي." });
+    }
+
     if (String(target._id) === String(req.userId)) {
       if (status === "suspended" || (role && role !== "admin")) {
         return res.status(400).json({ message: "لا يمكنك تعليق حسابك الإداري أو إزالة صلاحيتك." });
@@ -342,10 +354,23 @@ router.post("/payments/:id/refund", async (req, res, next) => {
     await payment.save();
 
     if (req.body?.downgradeUser !== false) {
-      await User.updateOne(
-        { _id: payment.owner },
-        { $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null } }
-      );
+      const paymentOwner = await User.findById(payment.owner).select("role");
+      if (paymentOwner?.role !== "owner") {
+        await User.updateOne(
+          { _id: payment.owner },
+          { $set: { plan: "free", subscriptionStatus: "active", proExpiresAt: null } }
+        );
+      } else {
+        recordAudit({
+          level: "warn",
+          category: "security",
+          action: "admin_owner_plan_downgrade_blocked",
+          actor: req.userId,
+          target: String(payment.owner),
+          meta: { paymentId: String(payment._id) },
+          ip: req.ip
+        });
+      }
     }
 
     recordAudit({
