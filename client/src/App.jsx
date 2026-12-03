@@ -236,6 +236,13 @@ export default function App() {
     setLang((prev) => (prev === "ar" ? "en" : "ar"));
   }
 
+  function navigateToView(nextView) {
+    if (!["dashboard", "library", "chat"].includes(nextView)) return;
+    setViewMode(nextView);
+    if (nextView !== "chat") setViewerOpen(false);
+    if (nextView === "dashboard") loadDashboardSummary();
+  }
+
   useEffect(() => {
     setAuthToken(token);
   }, [token]);
@@ -1178,13 +1185,13 @@ export default function App() {
           </div>
 
           <nav className="topbar-nav" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
-            <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}>
+            <button type="button" className={viewMode === "dashboard" ? "active" : ""} aria-current={viewMode === "dashboard" ? "page" : undefined} onClick={() => navigateToView("dashboard")}>
               <House size={17} />{lang === "en" ? "Home" : "الرئيسية"}
             </button>
-            <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}>
+            <button type="button" className={viewMode === "library" ? "active" : ""} aria-current={viewMode === "library" ? "page" : undefined} onClick={() => navigateToView("library")}>
               <FolderOpen size={17} />{lang === "en" ? "Library" : "مكتبتي"}
             </button>
-            <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}>
+            <button type="button" className={viewMode === "chat" ? "active" : ""} aria-current={viewMode === "chat" ? "page" : undefined} onClick={() => navigateToView("chat")}>
               <MessageCircle size={17} />{lang === "en" ? "AI Assistant" : "المساعد الذكي"}
             </button>
           </nav>
@@ -1197,11 +1204,11 @@ export default function App() {
               <LifeBuoy size={17} />
             </button>
             {["admin", "owner"].includes(user.role) && (
-              <button type="button" className="topbar-icon admin-action" onClick={() => setAdminOpen(true)} title={t.adminBtn}>
+              <button type="button" className={`topbar-icon admin-action ${adminOpen ? "active" : ""}`} aria-pressed={adminOpen} onClick={() => setAdminOpen(true)} title={t.adminBtn}>
                 <ShieldAlert size={17} />
               </button>
             )}
-            <button type="button" className="topbar-icon account-action" onClick={() => setAccountOpen(true)} title={lang === "en" ? "Account" : "الحساب"}>
+            <button type="button" className={`topbar-icon account-action ${accountOpen ? "active" : ""}`} aria-pressed={accountOpen} onClick={() => setAccountOpen(true)} title={lang === "en" ? "Account" : "الحساب"}>
               <UserRound size={17} /><span>{user.name?.split(" ")[0] || (lang === "en" ? "Account" : "حسابي")}</span>
             </button>
             <button type="button" className="upload-top" disabled={busy} onClick={() => fileRef.current?.click()}>
@@ -1298,7 +1305,7 @@ export default function App() {
                     const id = getDocId(doc);
                     const ext = (doc.originalName || "FILE").split(".").pop().toUpperCase();
                     return (
-                      <button key={id} className="library-card" onClick={() => { setSelected(doc); setViewMode("chat"); setNotice(null); }}>
+                      <button key={id} className="library-card" onClick={() => { setSelected(doc); navigateToView("chat"); setNotice(null); }}>
                         <span className="library-file-icon"><FileText size={22} /></span>
                         <span className="library-card-copy"><b>{doc.originalName}</b><small>{ext} {doc.pageCount ? "· " + formatNumber(doc.pageCount, lang) + " " + t.pageWord : ""}</small></span>
                         <span className="library-open"><ArrowUpRight size={17} /></span>
@@ -1321,7 +1328,7 @@ export default function App() {
               onSelectDoc={(doc) => {
                 const match = docs.find((d) => getDocId(d) === getDocId(doc)) || doc;
                 setSelected(match);
-                setViewMode("chat");
+                navigateToView("chat");
               }}
             />
           ) : !selected ? (
@@ -1681,7 +1688,7 @@ export default function App() {
         <button className={viewMode === "dashboard" ? "active" : ""} onClick={() => { setViewMode("dashboard"); loadDashboardSummary(); }}><House size={20} /><span>{lang === "en" ? "Home" : "الرئيسية"}</span></button>
         <button className={viewMode === "library" ? "active" : ""} onClick={() => setViewMode("library")}><FolderOpen size={20} /><span>{lang === "en" ? "Files" : "ملفاتي"}</span></button>
         <button className={viewMode === "chat" ? "active" : ""} onClick={() => setViewMode("chat")}><MessageCircle size={20} /><span>{lang === "en" ? "Assistant" : "المساعد"}</span></button>
-        <button onClick={() => setAccountOpen(true)}><UserRound size={20} /><span>{lang === "en" ? "Account" : "حسابي"}</span></button>
+        <button type="button" className={accountOpen ? "active" : ""} aria-current={accountOpen ? "page" : undefined} onClick={() => setAccountOpen(true)}><UserRound size={20} /><span>{lang === "en" ? "Account" : "حسابي"}</span></button>
       </nav>
 
       <DeleteDocumentModal
