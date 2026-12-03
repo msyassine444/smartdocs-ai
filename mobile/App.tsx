@@ -175,13 +175,14 @@ export default function App() {
   }
 
   async function saveProfile() {
-    if (!profileName.trim()) { setError("الاسم مطلوب."); return; }
+    const nextName = (profileName || user?.name || "").trim();
+    if (!nextName) { setError("الاسم مطلوب."); return; }
     setBusy(true); setError(""); setAccountNotice("");
     try {
       const result = await api<{ user: User; message: string }>("/auth/profile", {
-        method: "PATCH", body: JSON.stringify({ name: profileName.trim() })
+        method: "PATCH", body: JSON.stringify({ name: nextName })
       });
-      setUser(result.user); setAccountNotice(result.message);
+      setUser(result.user); setProfileName(result.user.name); setAccountNotice(result.message);
     } catch (e) { setError(e instanceof Error ? e.message : "تعذّر تحديث الاسم."); }
     finally { setBusy(false); }
   }
