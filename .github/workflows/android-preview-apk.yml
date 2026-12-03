@@ -55,7 +55,7 @@ jobs:
           if marker not in source:
               raise SystemExit('React Native Gradle react {} block was not found')
           if 'debuggableVariants' not in source:
-              source = source.replace(marker, marker + '\\n    debuggableVariants = []', 1)
+              source = source.replace(marker, marker + '\n    debuggableVariants = []', 1)
               path.write_text(source)
           PY
 
