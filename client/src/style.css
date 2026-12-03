@@ -4521,3 +4521,122 @@ input::placeholder, textarea::placeholder { color: #829188; opacity: 1; }
   .dash-stat-card { min-height:92px; }
   .dash-head { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Restore the original SmartDocs light palette without reverting layout work */
+:root {
+  color-scheme: light;
+  --bg: #F4F5F3;
+  --surface: #FFFFFF;
+  --sunken: #EBEDEA;
+  --line: #E2E5E1;
+  --line-strong: #CDD2CD;
+  --ink: #171B1E;
+  --ink-soft: #2B3135;
+  --muted: #69727A;
+  --accent: #2A8C6F;
+  --accent-soft: #E3F1EC;
+  --danger: #B3402F;
+  --danger-bg: #F8E8E4;
+}
+body, #root, .app-shell, .main-area, .workspace {
+  color: #171B1E;
+  background: #F4F5F3;
+}
+.topbar, .mobile-dock, .composer-box, .library-card, .dash-stat-card, .dash-panel,
+.chat-panel, .library-search, .composer, .notice, .upload-progress-card {
+  color: #171B1E;
+  background-color: #FFFFFF;
+  border-color: #E2E5E1;
+}
+.topbar {
+  background: rgba(255,255,255,.94);
+  border-bottom-color: #E2E5E1;
+  box-shadow: 0 2px 12px rgba(23,27,30,.035);
+}
+.mobile-dock {
+  background: rgba(255,255,255,.97);
+  border-color: #E2E5E1;
+  box-shadow: 0 7px 24px rgba(23,27,30,.09);
+}
+.mobile-dock button { color: #69727A; }
+.mobile-dock button.active {
+  color: #FFFFFF;
+  background: #2A8C6F;
+}
+.wordmark, .topbar-brand, .topbar-actions, .dash-head h1, .library-heading h1,
+.doc-title-block h3, .dash-panel h3, .dash-list-item span,
+.library-card-copy b, .empty-chat h3, .answer, .md, .message-content {
+  color: #171B1E;
+}
+.brand-status, .page-eyebrow, .dash-stat-top, .dash-stat-card small,
+.dash-panel small, .dash-list-item small, .doc-meta span, .library-heading p,
+.library-tools, .disclaimer, .empty-chat p, .muted {
+  color: #69727A;
+}
+.dash-stat-card b, .dash-stat-card strong, .dash-stat-card .stat-value,
+.dash-stat-card [data-value], .dash-panel strong, .dash-panel .count,
+.dash-panel .number, .dash-list-item b, .dash-list-item strong {
+  color: #171B1E !important;
+}
+.dash-stat-top svg, .dash-stat-card svg { color: #2A8C6F; }
+.dash-stat-card, .dash-panel, .library-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E5E1;
+  box-shadow: 0 3px 14px rgba(23,27,30,.035);
+}
+.library-search, .composer-box, .composer-box textarea, input, textarea, select {
+  color: #171B1E;
+  background-color: #FFFFFF;
+}
+input::placeholder, textarea::placeholder, .composer-box textarea::placeholder {
+  color: #899198;
+  opacity: 1;
+}
+.composer {
+  background: linear-gradient(180deg, rgba(244,245,243,0), #F4F5F3 18%);
+}
+.composer-box {
+  background: #FFFFFF;
+  border: 1px solid #CDD2CD;
+  box-shadow: 0 3px 14px rgba(23,27,30,.055);
+}
+.composer-box:focus-within {
+  border-color: #2A8C6F;
+  box-shadow: 0 0 0 3px rgba(42,140,111,.11), 0 8px 24px rgba(23,27,30,.07);
+}
+.composer-box textarea { color: #171B1E; caret-color: #2A8C6F; }
+.send-btn, .stop-btn { background: #2A8C6F; color: #FFFFFF; }
+.send-btn:disabled { background: #E3F1EC; color: #69727A; opacity: 1; }
+.md, .answer, .message-content { color: #2B3135; }
+.md strong, .answer strong { color: #171B1E; }
+.md a, .dash-link-btn, .library-card a { color: #1E6B55; }
+.progress-track { background: #EBEDEA; }
+.progress-fill { background: #2A8C6F; }
+.user-msg { background: #E3F1EC; color: #171B1E; }
+.suggestions button {
+  color: #2B3135;
+  background: #FFFFFF;
+  border-color: #E2E5E1;
+}
+.suggestions button:hover { background: #E3F1EC; border-color: #B8D9CC; }
+.doc-actions button, .library-tools button {
+  color: #2B3135;
+  background: #FFFFFF;
+  border-color: #E2E5E1;
+}
+.doc-actions button:hover, .library-tools button:hover {
+  color: #1E6B55;
+  background: #E3F1EC;
+}
+.notice { background: #FFFFFF; border-color: #E2E5E1; color: #2B3135; }
+.notice.error { color: #9F3025; background: #F8E8E4; }
+.dash-head-actions .primary, .library-add, .upload-top {
+  color: #FFFFFF;
+  background: #2A8C6F;
+}
+.dash-head-actions .primary:hover, .library-add:hover, .upload-top:hover {
+  background: #1E6B55;
+}
+.modal-overlay { background: rgba(23,27,30,.48); }
+.modal, .modal-content { color: #171B1E; background: #FFFFFF; }
