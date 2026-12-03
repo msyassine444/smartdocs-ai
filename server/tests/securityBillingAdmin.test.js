@@ -112,6 +112,30 @@ test("syncEnvAdminRole only promotes verified ADMIN_EMAIL and never grants unver
   else process.env.ADMIN_EMAIL = prevAdmin;
 });
 
+test("syncEnvAdminRole fails closed when protected owner changes cannot be saved", async () => {
+  const prevAdmin = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = "owner@smartdocs.test";
+
+  const owner = {
+    email: "owner@smartdocs.test",
+    emailVerified: true,
+    role: "admin",
+    status: "suspended",
+    save: async () => {
+      throw new Error("database write failed");
+    }
+  };
+
+  try {
+    await assert.rejects(syncEnvAdminRole(owner), /database write failed/);
+    assert.equal(owner.role, "owner");
+    assert.equal(owner.status, "active");
+  } finally {
+    if (prevAdmin === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = prevAdmin;
+  }
+});
+
 test("requireAdmin blocks non-admin roles with 403 and allows admin role", () => {
   let statusCode = 0;
   let body = null;
