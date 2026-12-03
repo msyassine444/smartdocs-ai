@@ -1323,7 +1323,7 @@ export default function App() {
               <LifeBuoy size={14} />
               {t.supportBtn}
             </button>
-            {user.role === "admin" && (
+            {["admin", "owner"].includes(user.role) && (
               <button
                 type="button"
                 className="side-util-btn admin"
