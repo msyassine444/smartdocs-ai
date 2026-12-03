@@ -4640,3 +4640,207 @@ input::placeholder, textarea::placeholder, .composer-box textarea::placeholder {
 }
 .modal-overlay { background: rgba(23,27,30,.48); }
 .modal, .modal-content { color: #171B1E; background: #FFFFFF; }
+
+
+/* Complete original SmartDocs light palette restoration — navigation and all app surfaces */
+:root {
+  color-scheme: light;
+  --bg: #F4F5F3;
+  --surface: #FFFFFF;
+  --sunken: #EBEDEA;
+  --line: #E2E5E1;
+  --line-strong: #CDD2CD;
+  --ink: #171B1E;
+  --ink-soft: #2B3135;
+  --muted: #69727A;
+  --accent: #2A8C6F;
+  --accent-soft: #E3F1EC;
+  --danger: #B3402F;
+  --danger-bg: #F8E8E4;
+  --sd-text-primary: #171B1E;
+  --sd-text-secondary: #2B3135;
+  --sd-text-muted: #69727A;
+  --sd-number: #171B1E;
+}
+html, body, #root, .app-shell, .main-area, .workspace {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* Desktop sidebar and its navigation */
+.sidebar {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: 8px 0 24px rgba(23,27,30,.035);
+}
+.sidebar::before, .sidebar::after { color: inherit; }
+.side-brand { border-color: var(--line); }
+.sidebar .wordmark, .sidebar .user-chip b, .sidebar .doc-select,
+.sidebar .side-nav button, .sidebar .side-link, .sidebar button {
+  color: var(--ink);
+}
+.sidebar .side-label, .sidebar .user-chip small, .sidebar .empty-side,
+.sidebar .logout, .sidebar .foot-link, .sidebar .ocr-toggle,
+.sidebar .doc-select svg, .sidebar .icon-btn {
+  color: var(--muted);
+}
+.sidebar .side-search {
+  color: var(--muted);
+  background: var(--bg);
+  border-color: var(--line);
+}
+.sidebar .side-search input { color: var(--ink); background: transparent; }
+.sidebar .doc-item:hover { background: var(--bg); }
+.sidebar .doc-item.active {
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--line);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.sidebar .doc-item.active .doc-select,
+.sidebar .doc-item.active .doc-select svg { color: var(--accent); }
+.sidebar .side-bottom {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.sidebar .avatar { background: var(--ink); color: #fff; }
+.sidebar .toolbar-btn.accent {
+  color: #1E6B55;
+  background: var(--accent-soft);
+  border-color: #B8D9CC;
+}
+
+/* Top navigation: restore readable text, icons, hover and selected states */
+.topbar {
+  color: var(--ink);
+  background: rgba(255,255,255,.96);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 12px rgba(23,27,30,.035);
+}
+.topbar .wordmark, .topbar .topbar-brand, .topbar .topbar-actions { color: var(--ink); }
+.topbar-nav {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.topbar-nav button {
+  color: var(--muted);
+  background: transparent;
+}
+.topbar-nav button:hover {
+  color: var(--ink);
+  background: var(--sunken);
+}
+.topbar-nav button.active {
+  color: #1E6B55;
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.topbar-icon {
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.topbar-icon:hover {
+  color: var(--ink);
+  background: var(--sunken);
+}
+.topbar-icon.admin-action { color: #8A641C; }
+.topbar .upload-top {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+.topbar .upload-top:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--sunken);
+  border-color: var(--line-strong);
+}
+
+/* Mobile navigation dock */
+.mobile-dock {
+  color: var(--ink);
+  background: rgba(255,255,255,.97);
+  border: 1px solid var(--line);
+  box-shadow: 0 7px 24px rgba(23,27,30,.09);
+}
+.mobile-dock button { color: var(--muted); background: transparent; }
+.mobile-dock button:hover { color: var(--ink); background: var(--bg); }
+.mobile-dock button.active {
+  color: #1E6B55;
+  background: var(--accent-soft);
+}
+.mobile-dock button.active svg { color: var(--accent); }
+
+/* Restore light surfaces and original semantic colors across dashboard, library and chat */
+.dashboard-view, .library-page, .chat-panel { color: var(--ink); }
+.dash-head h1, .library-heading h1, .doc-title-block h3,
+.dash-panel h3, .dash-list-item span, .library-card-copy b,
+.empty-chat h3, .answer, .md, .message-content { color: var(--ink); }
+.dash-stat-card, .dash-panel, .library-card, .library-search,
+.library-empty, .composer-box, .upload-progress-card {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 14px rgba(23,27,30,.035);
+}
+.dash-stat-top, .dash-stat-card small, .dash-panel small,
+.dash-list-item small, .library-heading p, .library-tools,
+.doc-meta span, .disclaimer, .empty-chat p, .coverage-note {
+  color: var(--muted);
+}
+.dash-stat-card b, .dash-stat-card strong, .dash-stat-card .stat-value,
+.dash-stat-card [data-value], .dash-panel strong, .dash-panel .count,
+.dash-panel .number, .dash-list-item b, .dash-list-item strong {
+  color: var(--ink) !important;
+}
+.dash-stat-top svg, .dash-stat-card svg, .library-file-icon,
+.library-empty-icon { color: var(--accent); }
+.dash-link-btn, .md a, .library-card a { color: #1E6B55; }
+.dash-list-item {
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.dash-list-item:hover { background: var(--accent-soft); border-color: #B8D9CC; }
+.doc-meta span { background: var(--sunken); }
+.toolbar-btn, .summarize-btn, .suggestions button,
+.doc-actions button, .library-tools button {
+  color: var(--ink-soft);
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.toolbar-btn:hover, .summarize-btn:hover, .suggestions button:hover,
+.doc-actions button:hover, .library-tools button:hover {
+  color: #1E6B55;
+  background: var(--accent-soft);
+  border-color: #B8D9CC;
+}
+.user-msg { color: var(--ink); background: var(--accent-soft); }
+.md code { color: var(--ink-soft); background: var(--sunken); }
+.md blockquote { color: var(--ink-soft); background: var(--surface); }
+.md table { color: var(--ink); background: var(--surface); border-color: var(--line); }
+.md th, .md td { border-color: var(--line); }
+.md th { background: var(--sunken); }
+.composer { background: linear-gradient(180deg, rgba(244,245,243,0), #F4F5F3 18%); }
+.composer-box { background: var(--surface); border-color: var(--line-strong); }
+.composer-box textarea { color: var(--ink); caret-color: var(--accent); background: transparent; }
+.composer-box textarea::placeholder { color: var(--muted); }
+.composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(42,140,111,.11); }
+.send-btn { color: #fff; background: var(--ink); }
+.send-btn:hover:not(:disabled) { background: var(--ink-soft); }
+.send-btn:disabled { color: var(--muted); background: var(--sunken); opacity: 1; }
+.stop-btn { color: #fff; background: var(--danger); }
+.progress-track { background: var(--sunken); }
+.progress-fill { background: var(--accent); }
+.notice { color: #1E6B55; background: var(--accent-soft); border-color: #B8D9CC; }
+.notice.error { color: var(--danger); background: var(--danger-bg); border-color: #E9C6BF; }
+.upload-progress-card { color: var(--ink); }
+.primary, .new-upload, .dash-head-actions .primary, .library-add {
+  color: #fff;
+  background: var(--ink);
+}
+.primary:hover:not(:disabled), .new-upload:hover:not(:disabled),
+.dash-head-actions .primary:hover, .library-add:hover { background: var(--ink-soft); }
+input, textarea, select { color: var(--ink); background-color: var(--surface); }
+input::placeholder, textarea::placeholder, select::placeholder { color: var(--muted); opacity: 1; }
