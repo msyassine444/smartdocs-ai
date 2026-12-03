@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 declare const process: { env?: { EXPO_PUBLIC_API_URL?: string } };
 
 export const API_BASE =
-  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  process.env?.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") ||
   "https://smartdocs-ai-0e2ab.containers.snapdeploy.app/api";
 
 const TOKEN_KEY = "smartdocs_session";
