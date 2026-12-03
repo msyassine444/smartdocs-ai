@@ -567,13 +567,21 @@ export default function App() {
   }
 
   async function handleFile(file, allowDuplicate = false) {
-    if (!file) return;
+    if (!file || uploadAbortRef.current) return;
 
     if (!isSupportedFile(file)) {
       showNotice(
         lang === "en"
           ? "Unsupported file type. Supported: PDF, DOCX, TXT, MD, CSV, PNG, JPG, WEBP."
           : "نوع الملف غير مدعوم. الصيغ المدعومة: PDF، Word (.docx)، نصوص (.txt/.md/.csv)، وصور (PNG/JPG/WEBP).",
+        "error"
+      );
+      return;
+    }
+
+    if (!Number.isFinite(file.size) || file.size <= 0) {
+      showNotice(
+        lang === "en" ? "This file is empty or cannot be read. Choose another file." : "الملف فارغ أو تعذرت قراءته. اختر ملفاً آخر.",
         "error"
       );
       return;
@@ -622,6 +630,7 @@ export default function App() {
       });
 
       const created = r.data.document;
+      setUploadState((prev) => ({ ...prev, phase: "processing", progress: 100 }));
       const createdId = getDocId(created);
       const list = await loadDocs(createdId);
       setSelected(list.find((d) => getDocId(d) === createdId) || created);
@@ -1238,48 +1247,77 @@ export default function App() {
 
         <section className={`workspace ${viewMode === "chat" && selected && viewerOpen ? "split-active" : ""}`}>
           {uploadState.active && (
-            <div className="upload-progress-card">
+            <div className={`upload-progress-card ${uploadState.phase === "processing" ? "is-processing" : ""}`} role="status" aria-live="polite">
               <div className="upload-progress-top">
-                <span>
-                  <b>
-                    {uploadState.phase === "processing"
-                      ? t.processingDoc
-                      : `${t.uploadingProgress} (${uploadState.progress}%)`}
-                  </b>
-                  {" — "}
-                  <small>{uploadState.filename}</small>
-                </span>
-                <button type="button" className="toolbar-btn" onClick={cancelActiveUpload}>
-                  <X size={13} />
-                  {t.cancelUpload}
-                </button>
+                <div className="upload-progress-copy">
+                  <span className="upload-progress-icon"><UploadCloud size={17} /></span>
+                  <div className="upload-progress-labels">
+                    <b>
+                      {uploadState.phase === "processing"
+                        ? (lang === "en" ? "Processing document" : "جارٍ معالجة المستند")
+                        : (lang === "en" ? "Uploading document" : "جارٍ رفع المستند")}
+                    </b>
+                    <small className="upload-progress-filename" title={uploadState.filename}>{uploadState.filename}</small>
+                  </div>
+                </div>
+                <div className="upload-progress-actions">
+                  {uploadState.phase === "processing" ? (
+                    <small className="upload-processing-note">{lang === "en" ? "Extracting text and indexing…" : "استخراج النص وفهرسة الصفحات…"}</small>
+                  ) : (
+                    <bdi className="upload-progress-percent" dir="ltr">{uploadState.progress}%</bdi>
+                  )}
+                  <button type="button" className="toolbar-btn" onClick={cancelActiveUpload} aria-label={lang === "en" ? "Cancel upload" : "إلغاء الرفع"}>
+                    <X size={13} /> {t.cancelUpload}
+                  </button>
+                </div>
               </div>
-              <div className="progress-track">
+              <div
+                className={`progress-track upload-progress-track ${uploadState.phase === "processing" ? "is-indeterminate" : ""}`}
+                role="progressbar"
+                aria-label={lang === "en" ? "File upload progress" : "تقدم رفع الملف"}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadState.phase === "processing" ? undefined : uploadState.progress}
+                aria-valuetext={uploadState.phase === "processing"
+                  ? (lang === "en" ? "Processing document" : "جارٍ معالجة المستند")
+                  : `${uploadState.progress}%`}
+              >
                 <div
                   className="progress-fill"
-                  style={{ width: `${uploadState.phase === "processing" ? 100 : uploadState.progress}%` }}
+                  style={{ width: uploadState.phase === "processing" ? "38%" : `${uploadState.progress}%` }}
                 />
+              </div>
+              <div className="upload-progress-foot">
+                <span className={uploadState.phase === "uploading" ? "current" : "complete"}>{lang === "en" ? "1. Upload" : "1. الرفع"}</span>
+                <span className={uploadState.phase === "processing" ? "current" : ""}>{lang === "en" ? "2. Extract & index" : "2. استخراج وفهرسة"}</span>
               </div>
             </div>
           )}
 
           {duplicatePrompt && (
-            <div className="notice" style={{ margin: "12px 20px 0", justifyContent: "space-between", flexWrap: "wrap" }}>
-              <span>{duplicatePrompt.message}</span>
-              <div style={{ display: "flex", gap: "8px" }}>
+            <div className="upload-duplicate-card" role="alert">
+              <div className="upload-duplicate-copy">
+                <b>{lang === "en" ? "This document may already exist" : "هذا المستند موجود بالفعل على الأرجح"}</b>
+                <span>{duplicatePrompt.message}</span>
+                {duplicatePrompt.existing?.originalName && (
+                  <small>{lang === "en" ? "Existing file: " : "الملف الموجود: "}{duplicatePrompt.existing.originalName}</small>
+                )}
+              </div>
+              <div className="upload-duplicate-actions">
                 <button
                   type="button"
                   className="toolbar-btn accent"
+                  disabled={busy}
                   onClick={() => handleFile(duplicatePrompt.file, true)}
                 >
-                  {lang === "en" ? "Upload copy anyway" : "رفع نسخة رغم التكرار"}
+                  {lang === "en" ? "Upload another copy" : "رفع نسخة أخرى"}
                 </button>
                 <button
                   type="button"
                   className="toolbar-btn"
                   onClick={() => setDuplicatePrompt(null)}
                 >
-                  {lang === "en" ? "Cancel" : "إلغاء"}
+                  {lang === "en" ? "Keep existing" : "الاحتفاظ بالموجود"}
                 </button>
               </div>
             </div>
