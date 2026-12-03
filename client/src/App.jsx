@@ -1177,7 +1177,6 @@ export default function App() {
         <header className="topbar">
           <div className="topbar-brand">
             <div className="wordmark"><i className="dot" aria-hidden="true" />SmartDocs</div>
-            <span className="brand-status"><i /> {lang === "en" ? "AI workspace" : "مساحة عمل ذكية"}</span>
           </div>
 
           <nav className="topbar-nav" aria-label={lang === "en" ? "Main navigation" : "التنقل الرئيسي"}>
@@ -1283,11 +1282,9 @@ export default function App() {
 
           {viewMode === "library" ? (
             <div className="library-page">
-              <div className="page-eyebrow"><FolderOpen size={15} /> {lang === "en" ? "YOUR WORKSPACE" : "مساحة عملك"}</div>
               <div className="library-heading">
                 <div>
                   <h1>{lang === "en" ? "Your documents" : "مستنداتك"}</h1>
-                  <p>{lang === "en" ? "Everything you upload, organized in one place." : "كل ملفاتك في مكان واحد، جاهزة للبحث والفهم."}</p>
                 </div>
                 <button className="library-add" disabled={busy} onClick={() => fileRef.current?.click()}>
                   <Plus size={17} /> {lang === "en" ? "Add document" : "إضافة مستند"}
