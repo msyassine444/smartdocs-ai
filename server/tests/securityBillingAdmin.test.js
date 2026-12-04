@@ -193,6 +193,22 @@ test("requireAdmin blocks non-admin roles with 403 and allows admin role", () =>
   });
   assert.equal(passed, true);
 
+  for (const userRole of ["user", "premium", "support", "moderator"]) {
+    passed = false;
+    statusCode = 0;
+    requireAdmin({ userRole }, res, () => {
+      passed = true;
+    });
+    assert.equal(passed, false, `${userRole} must not access admin-only routes`);
+    assert.equal(statusCode, 403);
+  }
+
+  passed = false;
+  requireAdmin({ userRole: "super_admin" }, res, () => {
+    passed = true;
+  });
+  assert.equal(passed, true);
+
   passed = false;
   requireAdmin({ userRole: "owner" }, res, () => {
     passed = true;
