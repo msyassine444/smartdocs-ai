@@ -29,6 +29,12 @@ test("sanitizeObject and sanitizeInputs strip MongoDB operator injection keys", 
     email: { $gt: "" },
     nested: { "user.role": "admin", safe: "ok", arr: [{ $where: "1==1", ok: true }] }
   };
+  const polluted = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}');
+  const cleanedPolluted = sanitizeObject(polluted);
+  assert.equal(Object.prototype.polluted, undefined);
+  assert.equal(Object.hasOwn(cleanedPolluted, "__proto__"), false);
+  assert.equal(Object.hasOwn(cleanedPolluted, "constructor"), false);
+
   const cleaned = sanitizeObject(dirty);
   assert.deepEqual(cleaned, {
     email: {},
