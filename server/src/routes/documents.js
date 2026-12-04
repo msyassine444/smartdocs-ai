@@ -671,10 +671,13 @@ async function streamDocumentAnswer({ req, res, next, doc, question, mode, exist
 router.post("/:id/ask", askLimiter, async (req, res, next) => {
   try {
     const { question, mode } = req.body || {};
-    if (typeof question !== "string" || !question.trim()) {
-      return res.status(400).json({ message: "اكتب سؤالك أولاً." });
+    if (typeof question !== "string" || !question.trim() || question.length > MAX_QUESTION_CHARS) {
+      return res.status(400).json({ message: "السؤال مطلوب ويجب ألا يتجاوز 3000 حرف." });
     }
-    const cleanQuestion = question.trim().slice(0, MAX_QUESTION_CHARS);
+    if (mode !== undefined && !["ask", "summarize"].includes(mode)) {
+      return res.status(400).json({ message: "وضع المحادثة غير صالح." });
+    }
+    const cleanQuestion = question.trim();
     const doc = await Document.findOne({ _id: req.params.id, owner: req.userId });
     if (!doc) return res.status(404).json({ message: "المستند غير موجود." });
 
