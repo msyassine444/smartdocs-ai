@@ -318,6 +318,10 @@ export default function App() {
   }
 
   useEffect(() => {
+    localStorage.removeItem("sd_token");
+  }, []);
+
+  useEffect(() => {
     localStorage.setItem("sd_lang", lang);
     document.documentElement.lang = lang === "en" ? "en" : "ar";
     document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
@@ -417,7 +421,7 @@ export default function App() {
     }
   }
 
-  // Handle ?verify_token / ?reset_token / ?blokbay / ?paypal / ?billing links and verify stored JWT on startup.
+  // Handle auth and billing redirects, then restore the server-managed cookie session.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const vToken = params.get("verify_token");
@@ -467,12 +471,16 @@ export default function App() {
       apiClient
         .post("/billing/paypal/capture-order", { orderId: paypalOrderId })
         .then((r) => {
+          setTokenState(true);
           setUser(r.data.user);
           showNotice(r.data.message || "تم تفعيل الباقة الاحترافية بنجاح!", "success");
         })
         .catch((e) => {
           showNotice(extractErrorMessage(e), "error");
-          return apiClient.get("/auth/me").then((r) => setUser(r.data.user));
+          return apiClient.get("/auth/me").then((r) => {
+            setTokenState(true);
+            setUser(r.data.user);
+          });
         })
         .catch(() => logout())
         .finally(() => {
@@ -483,7 +491,8 @@ export default function App() {
     }
 
     apiClient
-      .get("/auth/me")      .then((r) => {
+      .get("/auth/me")
+      .then((r) => {
         setTokenState(true);
         setUser(r.data.user);
         if (blokbayStatus && blokbayRef) {
