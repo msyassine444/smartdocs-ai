@@ -316,7 +316,7 @@ test("HTTP security & admin/billing authorization guards reject unauthenticated 
   else process.env.BLOKBAY_WEBHOOK_SECRET = prevWebhook;
 });
 
-test("production trusts the hosting proxy forwarded protocol to prevent HTTPS redirect loops", () => {
+test("production does not issue app-level HTTPS redirects behind Back4App TLS termination", async () => {
   const prevEnv = process.env.NODE_ENV;
   const prevTrustProxy = process.env.TRUST_PROXY;
   process.env.NODE_ENV = "production";
@@ -324,7 +324,21 @@ test("production trusts the hosting proxy forwarded protocol to prevent HTTPS re
 
   try {
     const { app } = createApp();
-    assert.equal(app.get("trust proxy"), true);
+    assert.equal(app.get("trust proxy"), 1);
+    const server = await new Promise((resolve) => {
+      const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
+    });
+    try {
+      const { port } = server.address();
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`, { redirect: "manual" });
+      assert.notEqual(res.status, 301);
+      assert.notEqual(res.status, 302);
+      assert.notEqual(res.status, 307);
+      assert.notEqual(res.status, 308);
+      assert.equal(res.headers.get("location"), null);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   } finally {
     if (prevEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = prevEnv;
