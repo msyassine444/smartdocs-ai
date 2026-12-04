@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { requireAuth } from "../src/middleware/auth.js";
 import {
   clearSessionCookies,
   issueSessionCookies,
