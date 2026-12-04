@@ -15,6 +15,13 @@ import { recordAudit } from "../utils/audit.js";
 const router = Router();
 router.use(requireAuth, requireStaff);
 
+router.param("id", (req, res, next, id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(404).json({ message: "العنصر غير موجود." });
+  }
+  next();
+});
+
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -176,6 +183,7 @@ router.get("/overview", async (_req, res, next) => {
 router.get("/users", async (req, res, next) => {
   try {
     const q = typeof req.query?.q === "string" ? req.query.q.trim() : "";
+    if (q.length > 100) return res.status(400).json({ message: "عبارة البحث طويلة جداً." });
     const filter = {};
     if (q) {
       const re = new RegExp(escapeRegex(q), "i");
@@ -208,6 +216,19 @@ router.patch("/users/:id", requireAdmin, async (req, res, next) => {
     if (!target) return res.status(404).json({ message: "المستخدم غير موجود." });
 
     const { role, status, plan, subscriptionStatus } = req.body || {};
+    const assignableRoles = ["user", "premium", "support", "moderator", "admin", "super_admin"];
+    if (role !== undefined && !assignableRoles.includes(role)) {
+      return res.status(400).json({ message: "الرتبة المطلوبة غير صالحة." });
+    }
+    if (status !== undefined && !["active", "suspended"].includes(status)) {
+      return res.status(400).json({ message: "حالة الحساب غير صالحة." });
+    }
+    if (plan !== undefined && !["free", "pro", "business"].includes(plan)) {
+      return res.status(400).json({ message: "الخطة المطلوبة غير صالحة." });
+    }
+    if (subscriptionStatus !== undefined && !["active", "cancelled", "expired"].includes(subscriptionStatus)) {
+      return res.status(400).json({ message: "حالة الاشتراك غير صالحة." });
+    }
     if (isProtectedOwner(target)) {
       recordAudit({
         level: "warn",
@@ -232,7 +253,6 @@ router.patch("/users/:id", requireAdmin, async (req, res, next) => {
       }
     }
 
-    const assignableRoles = ["user", "premium", "support", "moderator", "admin", "super_admin"];
     if (role && assignableRoles.includes(role)) {
       const requestedRank = ROLE_RANK[role] || 1;
       if (req.userRole !== "owner" && requestedRank >= actorRank) {
@@ -298,27 +318,39 @@ router.put("/plans/:slug", async (req, res, next) => {
 
     const body = req.body || {};
     const update = {};
-    if (typeof body.nameAr === "string" && body.nameAr.trim()) update.nameAr = body.nameAr.trim();
-    if (typeof body.nameEn === "string" && body.nameEn.trim()) update.nameEn = body.nameEn.trim();
-    if (body.priceMonthly !== undefined) update.priceMonthly = Math.max(0, Number(body.priceMonthly) || 0);
-    if (body.maxDocs !== undefined) update.maxDocs = Math.max(1, Math.round(Number(body.maxDocs) || 1));
-    if (body.maxFileSizeMb !== undefined) {
-      update.maxFileSizeMb = Math.max(1, Math.min(15, Math.round(Number(body.maxFileSizeMb) || 1)));
+    for (const [field, maxLength] of [["nameAr", 80], ["nameEn", 80]]) {
+      if (body[field] === undefined) continue;
+      if (typeof body[field] !== "string" || body[field].trim().length > maxLength) {
+        return res.status(400).json({ message: "اسم الخطة غير صالح." });
+      }
+      if (body[field].trim()) update[field] = body[field].trim();
     }
-    if (body.maxStorageMb !== undefined) {
-      update.maxStorageMb = Math.max(1, Math.round(Number(body.maxStorageMb) || 1));
+
+    const numericRules = [
+      ["priceMonthly", 0, 10000, false],
+      ["maxDocs", 1, 10000, true],
+      ["maxFileSizeMb", 1, 15, true],
+      ["maxStorageMb", 1, 1000000, true],
+      ["dailyAiLimit", 1, 100000, true],
+      ["monthlyAiLimit", 1, 1000000, true],
+      ["monthlyTokenLimit", 1000, 100000000, true],
+      ["maxTeamMembers", 1, 500, true]
+    ];
+    for (const [field, min, max, integer] of numericRules) {
+      if (body[field] === undefined) continue;
+      const raw = body[field];
+      if (
+        !(typeof raw === "number" || (typeof raw === "string" && raw.trim())) ||
+        !Number.isFinite(Number(raw)) ||
+        Number(raw) < min ||
+        Number(raw) > max
+      ) {
+        return res.status(400).json({ message: "إحدى قيم إعدادات الخطة خارج النطاق المسموح." });
+      }
+      update[field] = integer ? Math.round(Number(raw)) : Number(raw);
     }
-    if (body.dailyAiLimit !== undefined) {
-      update.dailyAiLimit = Math.max(1, Math.round(Number(body.dailyAiLimit) || 1));
-    }
-    if (body.monthlyAiLimit !== undefined) {
-      update.monthlyAiLimit = Math.max(1, Math.round(Number(body.monthlyAiLimit) || 1));
-    }
-    if (body.monthlyTokenLimit !== undefined) {
-      update.monthlyTokenLimit = Math.max(1000, Math.round(Number(body.monthlyTokenLimit) || 1000));
-    }
-    if (body.maxTeamMembers !== undefined) {
-      update.maxTeamMembers = Math.max(1, Math.round(Number(body.maxTeamMembers) || 1));
+    if (body.ocrEnabled !== undefined && typeof body.ocrEnabled !== "boolean") {
+      return res.status(400).json({ message: "قيمة OCR غير صالحة." });
     }
     if (typeof body.ocrEnabled === "boolean") update.ocrEnabled = body.ocrEnabled;
 
@@ -377,8 +409,14 @@ router.post("/payments/:id/refund", async (req, res, next) => {
 
     payment.status = "refunded";
     payment.refundedAt = new Date();
+    if (req.body?.reason !== undefined && (typeof req.body.reason !== "string" || req.body.reason.length > 250)) {
+      return res.status(400).json({ message: "سبب الاسترداد غير صالح." });
+    }
+    if (req.body?.downgradeUser !== undefined && typeof req.body.downgradeUser !== "boolean") {
+      return res.status(400).json({ message: "قيمة تغيير الخطة غير صالحة." });
+    }
     payment.refundReason =
-      typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 250) : "Admin refund";
+      typeof req.body?.reason === "string" ? req.body.reason.trim() : "Admin refund";
     await payment.save();
 
     if (req.body?.downgradeUser !== false) {
@@ -411,6 +449,7 @@ router.get("/logs", async (req, res, next) => {
     const filter = {};
     if (["info", "warn", "error"].includes(req.query?.level)) filter.level = req.query.level;
     if (typeof req.query?.category === "string" && req.query.category) {
+      if (req.query.category.length > 80) return res.status(400).json({ message: "التصنيف طويل جداً." });
       filter.category = req.query.category;
     }
 
@@ -445,11 +484,17 @@ router.patch("/support/:id", async (req, res, next) => {
     if (!ticket) return res.status(404).json({ message: "التذكرة غير موجودة." });
 
     const { status, adminReply } = req.body || {};
+    if (status !== undefined && !["open", "in_progress", "resolved"].includes(status)) {
+      return res.status(400).json({ message: "حالة التذكرة غير صالحة." });
+    }
+    if (adminReply !== undefined && (typeof adminReply !== "string" || adminReply.length > 3000)) {
+      return res.status(400).json({ message: "الرد يجب ألا يتجاوز 3000 حرف." });
+    }
     if (status && ["open", "in_progress", "resolved"].includes(status)) {
       ticket.status = status;
     }
     if (typeof adminReply === "string") {
-      ticket.adminReply = adminReply.trim().slice(0, 3000);
+      ticket.adminReply = adminReply.trim();
       ticket.repliedBy = req.userId;
       ticket.repliedAt = new Date();
     }
