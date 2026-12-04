@@ -68,3 +68,31 @@ test("logout clears both session and CSRF cookies", () => {
     assert.equal(item.options.sameSite, "lax");
   }
 });
+
+test("cookie-authenticated writes require a matching CSRF header", async () => {
+  const req = {
+    method: "POST",
+    headers: { cookie: "sd_session=not-a-valid-jwt" },
+    get(name) {
+      return this.headers[name.toLowerCase()] || "";
+    }
+  };
+  let status = 0;
+  let nextCalled = false;
+  const res = {
+    status(code) {
+      status = code;
+      return this;
+    },
+    json() {
+      return this;
+    }
+  };
+
+  await requireAuth(req, res, () => {
+    nextCalled = true;
+  });
+
+  assert.equal(status, 403);
+  assert.equal(nextCalled, false);
+});
