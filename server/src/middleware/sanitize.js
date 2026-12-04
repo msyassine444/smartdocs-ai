@@ -11,7 +11,7 @@ export function sanitizeObject(value) {
 
   const clean = {};
   for (const [key, val] of Object.entries(value)) {
-    if (key.startsWith("$") || key.includes(".")) continue;
+    if (key.startsWith("$") || key.includes(".") || ["__proto__", "prototype", "constructor"].includes(key)) continue;
     clean[key] = sanitizeObject(val);
   }
   return clean;
