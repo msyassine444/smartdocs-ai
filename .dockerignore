@@ -3,6 +3,14 @@ client/node_modules
 server/node_modules
 client/dist
 .env
-server/.env
-.git
+.env.*
+**/.env
+**/.env.*
+server/.env*
+client/.env*
+mobile/.env*
+*.pem
+*.key
+*.p12
 *.log
+.git
