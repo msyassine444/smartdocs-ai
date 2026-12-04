@@ -3,31 +3,30 @@ import {
   FileText,
   UploadCloud,
   Trash2,
-  LogOut,
   Send,
   Square,
-  Menu,
   X,
-  Plus,
   ShieldCheck,
   ScrollText,
   Copy,
   Check,
-  Search,
   Eye,
   Pencil,
   Download,
   Eraser,
-  Settings,
   PanelLeftOpen,
   PanelLeftClose,
   RefreshCw,
-  Sparkles,
-  LayoutDashboard,
-  LifeBuoy,
-  ShieldAlert,
   Languages,
-  FileDown
+  FileDown,
+  Sun,
+  Moon,
+  ChevronDown,
+  Star,
+  Mic,
+  MicOff,
+  Sparkles,
+  Clock
 } from "lucide-react";
 import {
   API_BASE,
@@ -41,6 +40,8 @@ import { TRANSLATIONS } from "./i18n/translations.js";
 import Markdown from "./components/Markdown.jsx";
 import DocumentViewer from "./components/DocumentViewer.jsx";
 import Dashboard from "./components/Dashboard.jsx";
+import Navbar from "./components/Navbar.jsx";
+import DocumentsLibrary from "./components/DocumentsLibrary.jsx";
 import SupportModal from "./components/SupportModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
 import {
@@ -74,8 +75,15 @@ function formatNumber(n, lang = "ar") {
   return new Intl.NumberFormat(lang === "en" ? "en-US" : "ar-EG").format(n || 0);
 }
 
+function estimateReadingMinutes(text = "") {
+  const words = String(text).trim().split(/\s+/).filter(Boolean).length;
+  if (words < 120) return 0;
+  return Math.max(1, Math.round(words / 180));
+}
+
 export default function App() {
   const [lang, setLang] = useState(() => (localStorage.getItem("sd_lang") === "en" ? "en" : "ar"));
+  const [theme, setTheme] = useState(() => (localStorage.getItem("sd_theme") === "light" ? "light" : "dark"));
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ar;
 
   const [token, setTokenState] = useState(() => localStorage.getItem("sd_token"));
@@ -85,12 +93,21 @@ export default function App() {
   const [resetToken, setResetToken] = useState("");
   const [auth, setAuth] = useState({ name: "", email: "", password: "" });
 
-  const [viewMode, setViewMode] = useState("chat"); // chat | dashboard
+  const [viewMode, setViewMode] = useState("chat"); // chat | docs | dashboard
   const [dashActivity, setDashActivity] = useState(null);
   const [docs, setDocs] = useState([]);
   const [docQuery, setDocQuery] = useState("");
-  const [sortBy, setSortBy] = useState("newest"); // newest | name | size | pages
+  const [sortBy, setSortBy] = useState("newest"); // newest | pinned | name | size | pages
+  const [pinnedIds, setPinnedIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("sd_pinned_docs") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
   const [selected, setSelected] = useState(null);
+  const [docSwitchOpen, setDocSwitchOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [asking, setAsking] = useState(null);
@@ -103,12 +120,13 @@ export default function App() {
   });
   const [duplicatePrompt, setDuplicatePrompt] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [globalDrag, setGlobalDrag] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [ocrMode, setOcrMode] = useState(false);
   const [reExtracting, setReExtracting] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [listening, setListening] = useState(false);
   const [plans, setPlans] = useState([]);
   const [gateways, setGateways] = useState({ blokbay: false, blokbayAssets: [], paypal: false, stripe: false });
   const [payments, setPayments] = useState([]);
@@ -142,6 +160,10 @@ export default function App() {
   const reExtractRef = useRef(null);
   const endRef = useRef(null);
   const textareaRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const docSwitchRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const dragDepthRef = useRef(0);
   const abortRef = useRef(null);
   const uploadAbortRef = useRef(null);
 
@@ -152,26 +174,63 @@ export default function App() {
   const isAskingThisDoc = Boolean(asking && asking === selectedId);
   const isAskingAny = Boolean(asking);
 
-  const filteredDocs = useMemo(() => {
-    const q = docQuery.trim().toLowerCase();
-    const matched = q
-      ? docs.filter((d) => (d.originalName || "").toLowerCase().includes(q))
-      : [...docs];
-
-    matched.sort((a, b) => {
-      if (sortBy === "name") {
-        return (a.originalName || "").localeCompare(b.originalName || "", lang === "en" ? "en" : "ar");
-      }
-      if (sortBy === "size") {
-        return (Number(b.fileSize) || 0) - (Number(a.fileSize) || 0);
-      }
-      if (sortBy === "pages") {
-        return (Number(b.pageCount) || 0) - (Number(a.pageCount) || 0);
-      }
+  const orderedDocs = useMemo(() => {
+    const list = [...docs];
+    list.sort((a, b) => {
+      const aPin = pinnedIds.includes(getDocId(a)) ? 1 : 0;
+      const bPin = pinnedIds.includes(getDocId(b)) ? 1 : 0;
+      if (aPin !== bPin) return bPin - aPin;
       return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
     });
-    return matched;
-  }, [docs, docQuery, sortBy, lang]);
+    return list;
+  }, [docs, pinnedIds]);
+
+  const speechSupported =
+    typeof window !== "undefined" &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  function togglePin(id) {
+    if (!id) return;
+    setPinnedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
+      localStorage.setItem("sd_pinned_docs", JSON.stringify(next));
+      return next;
+    });
+  }
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }
+
+  function toggleVoiceInput() {
+    if (!speechSupported) return;
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SpeechRec();
+    rec.lang = lang === "en" ? "en-US" : "ar-SA";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => setListening(true);
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    rec.onerror = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    rec.onresult = (event) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript || "";
+      if (transcript.trim()) {
+        setQuestion((prev) => (prev ? `${prev.trim()} ${transcript.trim()}` : transcript.trim()));
+      }
+    };
+    recognitionRef.current = rec;
+    rec.start();
+  }
 
   const lastAssistantId = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -191,6 +250,7 @@ export default function App() {
     abortRef.current = null;
     uploadAbortRef.current?.abort();
     uploadAbortRef.current = null;
+    recognitionRef.current?.stop();
     localStorage.removeItem("sd_token");
     setTokenState(null);
     setAuthToken(null);
@@ -199,6 +259,7 @@ export default function App() {
     setDashActivity(null);
     setDocQuery("");
     setSelected(null);
+    setDocSwitchOpen(false);
     setMessages([]);
     setAsking(null);
     setUploadState({ active: false, progress: 0, phase: "uploading", filename: "" });
@@ -227,6 +288,36 @@ export default function App() {
     document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
     setApiLanguage(lang);
   }, [lang]);
+
+  useEffect(() => {
+    localStorage.setItem("sd_theme", theme);
+    document.documentElement.dataset.theme = theme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0B0E0F" : "#F4F5F3");
+  }, [theme]);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (!user) return;
+      const tag = document.activeElement?.tagName;
+      const inInput = tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable;
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !inInput)) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    function onClickOutside(e) {
+      if (docSwitchRef.current && !docSwitchRef.current.contains(e.target)) {
+        setDocSwitchOpen(false);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [user]);
 
   function toggleLang() {
     setLang((prev) => (prev === "ar" ? "en" : "ar"));
@@ -1044,14 +1135,30 @@ export default function App() {
       <main className="auth-page">
         <div className="auth-card">
           <div className="auth-card-top">
-            <div className="wordmark">
-              <i className="dot" aria-hidden="true" />
-              SmartDocs
+            <div className="kick-brand-btn static">
+              <span className="kick-logo-badge" aria-hidden="true">
+                <span className="kick-logo-core" />
+              </span>
+              <span className="kick-brand-text">
+                SmartDocs
+                <span className="kick-ai-pill">AI</span>
+              </span>
             </div>
-            <button type="button" className="lang-pill" onClick={toggleLang}>
-              <Languages size={14} />
-              {t.langName}
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <button
+                type="button"
+                className="kick-icon-pill"
+                onClick={toggleTheme}
+                title={theme === "dark" ? t.lightMode : t.darkMode}
+                aria-label={theme === "dark" ? t.lightMode : t.darkMode}
+              >
+                {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              </button>
+              <button type="button" className="lang-pill" onClick={toggleLang}>
+                <Languages size={14} />
+                {t.langName}
+              </button>
+            </div>
           </div>
 
           <h1>{heading}</h1>
@@ -1163,229 +1270,83 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
-      {mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)} />}
-
-      <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
-        <div className="side-brand">
-          <div className="wordmark">
-            <i className="dot" aria-hidden="true" />
-            SmartDocs
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <button type="button" className="lang-pill" onClick={toggleLang} title="AR / EN">
-              <Languages size={13} />
-              {t.langName}
-            </button>
-            <button
-              className="mobile-close icon-btn"
-              aria-label="Close menu"
-              onClick={() => setMobileOpen(false)}
-            >
-              <X size={20} />
-            </button>
-          </div>
-        </div>
-
-        <div className="side-nav-tabs">
-          <button
-            type="button"
-            className={`side-nav-btn ${viewMode === "dashboard" ? "active" : ""}`}
-            onClick={() => {
-              setViewMode("dashboard");
-              loadDashboardSummary();
-              setMobileOpen(false);
-            }}
-          >
-            <LayoutDashboard size={14} />
-            {t.dashboardTab}
-          </button>
-          <button
-            type="button"
-            className={`side-nav-btn ${viewMode === "chat" ? "active" : ""}`}
-            onClick={() => {
-              setViewMode("chat");
-              setMobileOpen(false);
-            }}
-          >
-            <FileText size={14} />
-            {t.chatTab}
-          </button>
-        </div>
-
-        <button className="new-upload" disabled={busy} onClick={() => fileRef.current?.click()}>
-          <Plus size={17} />
-          {busy ? t.uploadingBtn : t.newDocument}
-        </button>
-
-        <label className="ocr-toggle" title={t.ocrTooltip}>
-          <input
-            type="checkbox"
-            checked={ocrMode}
-            onChange={(e) => setOcrMode(e.target.checked)}
-          />
-          <span>{t.ocrToggle}</span>
-        </label>
-
-        {docs.length > 0 && (
-          <div className="side-search-row">
-            <div className="side-search">
-              <Search size={14} aria-hidden="true" />
-              <input
-                value={docQuery}
-                onChange={(e) => setDocQuery(e.target.value)}
-                placeholder={t.searchDocs}
-                aria-label={t.searchDocs}
-              />
-            </div>
-            <select
-              className="side-sort"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort documents"
-            >
-              <option value="newest">{t.sortNewest}</option>
-              <option value="name">{t.sortName}</option>
-              <option value="size">{t.sortSize}</option>
-              <option value="pages">{t.sortPages}</option>
-            </select>
-          </div>
-        )}
-
-        <div className="side-label">
-          {t.documentsCount} ({formatNumber(docs.length, lang)})
-        </div>
-
-        <div className="doc-list">
-          {filteredDocs.map((doc) => {
-            const id = getDocId(doc);
-            return (
-              <div key={id} className={`doc-item ${selectedId === id ? "active" : ""}`}>
-                <button
-                  className="doc-select"
-                  onClick={() => {
-                    setSelected(doc);
-                    setViewMode("chat");
-                    setNotice(null);
-                    setMobileOpen(false);
-                  }}
-                >
-                  <FileText size={16} aria-hidden="true" />
-                  <span>{doc.originalName}</span>
-                </button>
-
-                <button
-                  className="delete-btn"
-                  title={lang === "en" ? "Delete" : "حذف"}
-                  aria-label={`Delete ${doc.originalName}`}
-                  onClick={() => setDocToDelete(doc)}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            );
-          })}
-
-          {!docs.length && <p className="empty-side">{t.noDocsYet}</p>}
-          {docs.length > 0 && !filteredDocs.length && (
-            <p className="empty-side">{t.noSearchMatches}</p>
-          )}
-        </div>
-
-        <div className="side-bottom">
-          <button
-            type="button"
-            className={`side-plan-box ${user.plan !== "free" ? "pro" : ""}`}
-            onClick={() => setPricingOpen(true)}
-          >
-            <div className="side-plan-info">
-              <Sparkles size={14} />
-              <span>
-                {user.plan === "business"
-                  ? t.planBusiness
-                  : user.plan === "pro"
-                    ? t.planPro
-                    : t.planFree}
-              </span>
-            </div>
-            <span className="side-plan-cta">
-              {user.plan !== "free" ? t.activeBadge : t.upgrade}
-            </span>
-          </button>
-
-          <div className="side-util-row">
-            <button
-              type="button"
-              className="side-util-btn"
-              onClick={() => setSupportOpen(true)}
-            >
-              <LifeBuoy size={14} />
-              {t.supportBtn}
-            </button>
-            {["admin", "owner"].includes(user.role) && (
-              <button
-                type="button"
-                className="side-util-btn admin"
-                onClick={() => setAdminOpen(true)}
-              >
-                <ShieldAlert size={14} />
-                {t.adminBtn}
-              </button>
-            )}
-          </div>
-
-          <div className="user-chip">
-            <div className="avatar">{user.name?.[0] || "U"}</div>
-            <div>
-              <b>{user.name}</b>
-              <small>{user.email}</small>
-            </div>
-            <button
-              type="button"
-              className="icon-btn"
-              title={lang === "en" ? "Account Settings" : "إعدادات الحساب والاستخدام"}
-              aria-label="Account Settings"
-              onClick={() => setAccountOpen(true)}
-            >
-              <Settings size={16} />
-            </button>
-          </div>
-
-          <div className="side-bottom-actions">
-            <button className="logout" onClick={() => logout("", "success")}>
-              <LogOut size={16} />
-              {t.logout}
-            </button>
-
-            <button type="button" className="foot-link" onClick={() => setPrivacyOpen(true)}>
-              {t.privacy}
-            </button>
+    <div
+      className="app-shell"
+      onDragEnter={(e) => {
+        if (e.dataTransfer?.types?.includes("Files")) {
+          e.preventDefault();
+          dragDepthRef.current += 1;
+          setGlobalDrag(true);
+        }
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes("Files")) {
+          e.preventDefault();
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.dataTransfer?.types?.includes("Files")) {
+          e.preventDefault();
+          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+          if (dragDepthRef.current === 0) setGlobalDrag(false);
+        }
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer?.files?.length) {
+          e.preventDefault();
+          dragDepthRef.current = 0;
+          setGlobalDrag(false);
+          handleFile(e.dataTransfer.files[0]);
+        }
+      }}
+    >
+      {globalDrag && (
+        <div className="global-drop-overlay">
+          <div className="global-drop-box">
+            <UploadCloud size={40} />
+            <h3>{t.dropAnywhere}</h3>
+            <p>{t.dropAnywhereSub}</p>
           </div>
         </div>
-      </aside>
+      )}
+
+      <Navbar
+        lang={lang}
+        t={t}
+        onToggleLang={toggleLang}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        user={user}
+        viewMode={viewMode}
+        onChangeView={(mode) => {
+          setViewMode(mode);
+          if (mode === "dashboard") loadDashboardSummary();
+        }}
+        docs={docs}
+        selectedDoc={selected}
+        onSelectDoc={(doc) => {
+          setSelected(doc);
+          setViewMode("chat");
+          setNotice(null);
+        }}
+        pinnedIds={pinnedIds}
+        onTogglePin={togglePin}
+        docQuery={docQuery}
+        onChangeDocQuery={setDocQuery}
+        busy={busy}
+        onUploadClick={() => fileRef.current?.click()}
+        ocrMode={ocrMode}
+        onToggleOcr={() => setOcrMode((v) => !v)}
+        onOpenPricing={() => setPricingOpen(true)}
+        onOpenAccount={() => setAccountOpen(true)}
+        onOpenSupport={() => setSupportOpen(true)}
+        onOpenAdmin={() => setAdminOpen(true)}
+        onOpenPrivacy={() => setPrivacyOpen(true)}
+        onLogout={() => logout("", "success")}
+        searchInputRef={searchInputRef}
+      />
 
       <main className="main-area">
-        <header className="topbar">
-          <button
-            className="icon-btn"
-            aria-label="فتح القائمة"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu size={20} />
-          </button>
-
-          <div className="wordmark">
-            <i className="dot" aria-hidden="true" />
-            SmartDocs
-          </div>
-
-          <button className="upload-top" disabled={busy} onClick={() => fileRef.current?.click()}>
-            <UploadCloud size={16} />
-            رفع
-          </button>
-        </header>
-
         <input
           ref={fileRef}
           type="file"
@@ -1466,6 +1427,29 @@ export default function App() {
                 setViewMode("chat");
               }}
             />
+          ) : viewMode === "docs" ? (
+            <DocumentsLibrary
+              lang={lang}
+              t={t}
+              docs={docs}
+              selectedId={selectedId}
+              pinnedIds={pinnedIds}
+              onTogglePin={togglePin}
+              docQuery={docQuery}
+              onChangeDocQuery={setDocQuery}
+              sortBy={sortBy}
+              onChangeSortBy={setSortBy}
+              onSelectDoc={(doc) => {
+                setSelected(doc);
+                setViewMode("chat");
+                setNotice(null);
+              }}
+              onPreviewDoc={openPreview}
+              onRenameDoc={setDocToRename}
+              onDeleteDoc={setDocToDelete}
+              onUploadClick={() => fileRef.current?.click()}
+              busy={busy}
+            />
           ) : !selected ? (
             <div className="welcome">
               <h1>{t.startWithDoc}</h1>
@@ -1519,7 +1503,43 @@ export default function App() {
               <div className="chat-panel">
                 <div className="document-heading">
                   <div className="doc-title-block">
-                    <h3>{selected.originalName}</h3>
+                    <div className="doc-title-row">
+                      <h3>{selected.originalName}</h3>
+                      <div className="doc-switch-wrap" ref={docSwitchRef}>
+                        <button
+                          type="button"
+                          className="doc-switch-pill"
+                          onClick={() => setDocSwitchOpen((v) => !v)}
+                          title={t.quickSwitchDoc}
+                        >
+                          <span>{t.quickSwitchDoc}</span>
+                          <ChevronDown size={13} />
+                        </button>
+                        {docSwitchOpen && (
+                          <div className="doc-switch-menu">
+                            {orderedDocs.map((d) => {
+                              const id = getDocId(d);
+                              const isPin = pinnedIds.includes(id);
+                              return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  className={`doc-switch-item ${id === selectedId ? "active" : ""}`}
+                                  onClick={() => {
+                                    setSelected(d);
+                                    setDocSwitchOpen(false);
+                                    setNotice(null);
+                                  }}
+                                >
+                                  {isPin && <Star size={12} className="pin-accent" fill="currentColor" />}
+                                  <span>{d.originalName}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     <div className="doc-meta">
                       {selected.pageCount > 0 && (
                         <span>
@@ -1553,6 +1573,18 @@ export default function App() {
                   <div className="doc-actions">
                     <button
                       type="button"
+                      className={`toolbar-btn ${pinnedIds.includes(selectedId) ? "accent" : ""}`}
+                      title={pinnedIds.includes(selectedId) ? t.unpinDoc : t.pinDoc}
+                      onClick={() => togglePin(selectedId)}
+                    >
+                      <Star
+                        size={15}
+                        fill={pinnedIds.includes(selectedId) ? "currentColor" : "none"}
+                      />
+                    </button>
+
+                    <button
+                      type="button"
                       className={`toolbar-btn ${viewerOpen ? "accent" : ""}`}
                       title={t.viewFile}
                       onClick={() => setViewerOpen((v) => !v)}
@@ -1578,6 +1610,15 @@ export default function App() {
                       onClick={() => setDocToRename(selected)}
                     >
                       <Pencil size={15} />
+                    </button>
+
+                    <button
+                      type="button"
+                      className="toolbar-btn danger-hover"
+                      title={lang === "en" ? "Delete" : "حذف المستند"}
+                      onClick={() => setDocToDelete(selected)}
+                    >
+                      <Trash2 size={15} />
                     </button>
 
                     {messages.length > 0 && (
@@ -1727,6 +1768,14 @@ export default function App() {
                                   {t.regenerate}
                                 </button>
                               )}
+
+                              {estimateReadingMinutes(m.content) > 0 && (
+                                <span className="read-time-badge">
+                                  <Clock size={12} />
+                                  ~{formatNumber(estimateReadingMinutes(m.content), lang)}{" "}
+                                  {t.readingTimeUnit}
+                                </span>
+                              )}
                             </div>
                           )}
                         </article>
@@ -1765,6 +1814,41 @@ export default function App() {
                     ask("ask");
                   }}
                 >
+                  <div className="quick-prompts-bar">
+                    <span className="quick-prompts-label">
+                      <Sparkles size={12} />
+                      {t.quickPromptsTitle}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isAskingAny}
+                      onClick={() => ask("ask", t.promptBulletsQ)}
+                    >
+                      {t.promptBullets}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isAskingAny}
+                      onClick={() => ask("ask", t.promptQAQ)}
+                    >
+                      {t.promptQA}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isAskingAny}
+                      onClick={() => ask("ask", t.promptTableQ)}
+                    >
+                      {t.promptTable}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isAskingAny}
+                      onClick={() => ask("ask", t.promptTranslateQ)}
+                    >
+                      {t.promptTranslate}
+                    </button>
+                  </div>
+
                   <div className="composer-box">
                     <textarea
                       ref={textareaRef}
@@ -1778,10 +1862,27 @@ export default function App() {
                         }
                       }}
                       placeholder={
-                        isAskingAny && !isAskingThisDoc ? t.askBusyOther : t.askPlaceholder
+                        listening
+                          ? t.voiceListening
+                          : isAskingAny && !isAskingThisDoc
+                            ? t.askBusyOther
+                            : t.askPlaceholder
                       }
                       disabled={isAskingAny}
                     />
+
+                    {speechSupported && !isAskingThisDoc && (
+                      <button
+                        type="button"
+                        className={`mic-btn ${listening ? "active" : ""}`}
+                        onClick={toggleVoiceInput}
+                        disabled={isAskingAny}
+                        title={listening ? t.voiceStop : t.voiceStart}
+                        aria-label={listening ? t.voiceStop : t.voiceStart}
+                      >
+                        {listening ? <MicOff size={17} /> : <Mic size={17} />}
+                      </button>
+                    )}
 
                     {isAskingThisDoc ? (
                       <button
