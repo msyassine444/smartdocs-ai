@@ -152,7 +152,11 @@ router.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
     if (!isText(email) || !isText(password)) return bad(res, "البريد وكلمة المرور مطلوبان.");
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || cleanEmail.length > 254 || !EMAIL_RE.test(cleanEmail) || !password.length || password.length > 72) {
+      return bad(res, "البريد أو كلمة المرور غير صالحين.");
+    }
+    const user = await User.findOne({ email: cleanEmail });
     const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
     if (!user || !ok) {
       recordAudit({
@@ -160,7 +164,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
         category: "security",
         action: "login_failed",
         ip: req.ip,
-        meta: { email: email.trim().toLowerCase() }
+        meta: { email: cleanEmail }
       });
       return res.status(401).json({ message: "البريد أو كلمة المرور غير صحيحة." });
     }
@@ -197,7 +201,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
 router.post("/verify-email", async (req, res, next) => {
   try {
     const rawToken = isText(req.body?.token) ? req.body.token.trim() : "";
-    if (!rawToken) return bad(res, "رمز التفعيل غير صالح.");
+    if (!rawToken || rawToken.length > 128) return bad(res, "رمز التفعيل غير صالح.");
 
     const user = await User.findOne({
       verificationTokenHash: hashToken(rawToken),
@@ -253,7 +257,7 @@ router.post("/resend-verification", requireAuth, forgotLimiter, async (req, res,
 router.post("/forgot-password", forgotLimiter, async (req, res, next) => {
   try {
     const email = isText(req.body?.email) ? req.body.email.trim().toLowerCase() : "";
-    if (!email || !EMAIL_RE.test(email)) return bad(res, "يرجى إدخال بريد إلكتروني صالح.");
+    if (!email || email.length > 254 || !EMAIL_RE.test(email)) return bad(res, "يرجى إدخال بريد إلكتروني صالح.");
 
     if (!isEmailConfigured()) {
       return res.status(503).json({
@@ -281,7 +285,7 @@ router.post("/forgot-password", forgotLimiter, async (req, res, next) => {
 router.post("/reset-password", forgotLimiter, async (req, res, next) => {
   try {
     const { token, newPassword } = req.body || {};
-    if (!isText(token) || !token.trim()) return bad(res, "رابط إعادة التعيين غير صالح.");
+    if (!isText(token) || !token.trim() || token.length > 128) return bad(res, "رابط إعادة التعيين غير صالح.");
     if (!isText(newPassword) || newPassword.length < 8 || newPassword.length > 72) {
       return bad(res, "كلمة المرور الجديدة يجب أن تكون بين 8 و72 حرفاً.");
     }
@@ -354,7 +358,7 @@ router.patch("/profile", requireAuth, async (req, res, next) => {
 router.post("/change-password", requireAuth, async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
-    if (!isText(currentPassword) || !isText(newPassword)) {
+    if (!isText(currentPassword) || !isText(newPassword) || currentPassword.length > 72) {
       return bad(res, "كلمة المرور الحالية والجديدة مطلوبتان.");
     }
     if (newPassword.length < 8 || newPassword.length > 72) {
@@ -385,7 +389,7 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
 router.delete("/account", requireAuth, async (req, res, next) => {
   try {
     const { password } = req.body || {};
-    if (!isText(password) || !password) {
+    if (!isText(password) || !password || password.length > 72) {
       return bad(res, "يرجى إدخال كلمة المرور لتأكيد حذف الحساب.");
     }
 
