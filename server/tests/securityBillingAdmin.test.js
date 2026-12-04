@@ -263,7 +263,7 @@ test("HTTP security & admin/billing authorization guards reject unauthenticated 
     // Verify JWT signed with wrong secret fails requireAuth immediately with 401
     const badToken = jwt.sign({ userId: "507f1f77bcf86cd799439011", tv: 0 }, "wrong-secret");
     const badAuthRes = await fetch(`${baseUrl}/api/documents`, {
-      headers: { Authorization: `Bearer ${badToken}` }
+      headers: { Authorization: `Bearer ${badToken}`, "X-Client-Type": "native" }
     });
     assert.equal(badAuthRes.status, 401);
 
@@ -271,7 +271,7 @@ test("HTTP security & admin/billing authorization guards reject unauthenticated 
     const validToken = jwt.sign({ userId: "507f1f77bcf86cd799439011", tv: 0 }, process.env.JWT_SECRET);
     let authStatus = 0;
     await requireAuth(
-      { headers: { authorization: `Bearer ${validToken}` } },
+      { headers: { authorization: `Bearer ${validToken}`, "x-client-type": "native" } },
       {
         status(c) {
           authStatus = c;
