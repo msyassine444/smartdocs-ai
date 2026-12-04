@@ -92,9 +92,15 @@ function sendSSE(res, event, data) {
 router.use(requireAuth);
 
 function aiError(e) {
-  if (!(e instanceof OpenAI.APIError)) return e;
-  logEvent("error", "ai_provider_error", { status: e.status, detail: e.message });
   const make = (status, message) => Object.assign(new Error(message), { status, expose: true });
+  if (!(e instanceof OpenAI.APIError)) {
+    if (process.env.NODE_ENV === "production") {
+      logEvent("error", "document_processing_error", { name: e?.name || "Error" });
+      return make(500, "حدث خطأ أثناء معالجة المستند. حاول مرة أخرى.");
+    }
+    return e;
+  }
+  logEvent("error", "ai_provider_error", { status: e.status, detail: e.message });
   if (e.name === "APIConnectionTimeoutError") return make(504, "استغرق الرد وقتاً طويلاً. حاول مرة أخرى.");
   if (e.status === 429) return make(429, "وصلت إلى حد الاستخدام المتاح. حاول بعد قليل.");
   if (e.status === 401 || e.status === 403) return make(502, "مفتاح الذكاء الاصطناعي غير صالح أو غير مصرح له.");
