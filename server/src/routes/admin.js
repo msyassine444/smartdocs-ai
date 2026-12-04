@@ -26,7 +26,7 @@ function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-router.get("/overview", async (_req, res, next) => {
+router.get("/overview", requireAdmin, async (_req, res, next) => {
   try {
     const now = Date.now();
     const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
@@ -180,7 +180,7 @@ router.get("/overview", async (_req, res, next) => {
   }
 });
 
-router.get("/users", async (req, res, next) => {
+router.get("/users", requireAdmin, async (req, res, next) => {
   try {
     const q = typeof req.query?.q === "string" ? req.query.q.trim() : "";
     if (q.length > 100) return res.status(400).json({ message: "عبارة البحث طويلة جداً." });
@@ -300,7 +300,7 @@ router.patch("/users/:id", requireAdmin, async (req, res, next) => {
   }
 });
 
-router.get("/plans", async (_req, res, next) => {
+router.get("/plans", requireAdmin, async (_req, res, next) => {
   try {
     const plans = await getAllPlans();
     res.json({ plans });
@@ -309,7 +309,7 @@ router.get("/plans", async (_req, res, next) => {
   }
 });
 
-router.put("/plans/:slug", async (req, res, next) => {
+router.put("/plans/:slug", requireAdmin, async (req, res, next) => {
   try {
     const slug = String(req.params.slug || "").trim();
     if (!["free", "pro", "business"].includes(slug)) {
@@ -372,7 +372,7 @@ router.put("/plans/:slug", async (req, res, next) => {
   }
 });
 
-router.get("/payments", async (_req, res, next) => {
+router.get("/payments", requireAdmin, async (_req, res, next) => {
   try {
     const payments = await Payment.find()
       .populate("owner", "name email")
@@ -385,7 +385,7 @@ router.get("/payments", async (_req, res, next) => {
   }
 });
 
-router.post("/payments/:id/refund", async (req, res, next) => {
+router.post("/payments/:id/refund", requireAdmin, async (req, res, next) => {
   try {
     const payment = await Payment.findById(req.params.id);
     if (!payment) return res.status(404).json({ message: "المعاملة غير موجودة." });
@@ -444,7 +444,7 @@ router.post("/payments/:id/refund", async (req, res, next) => {
   }
 });
 
-router.get("/logs", async (req, res, next) => {
+router.get("/logs", requireAdmin, async (req, res, next) => {
   try {
     const filter = {};
     if (["info", "warn", "error"].includes(req.query?.level)) filter.level = req.query.level;
