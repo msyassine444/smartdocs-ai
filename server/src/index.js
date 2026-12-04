@@ -60,7 +60,7 @@ export function createApp() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
     if (isProduction) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
