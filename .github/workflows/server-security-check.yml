@@ -29,6 +29,12 @@ jobs:
             server/package-lock.json
             client/package-lock.json
 
+      - name: Install root development dependencies
+        run: npm ci
+
+      - name: Audit root dependencies
+        run: npm audit --audit-level=moderate
+
       - name: Install server dependencies
         working-directory: server
         run: npm ci
