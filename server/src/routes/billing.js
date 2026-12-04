@@ -616,7 +616,12 @@ export async function handleBlokbayWebhook(req, res) {
       action: "blokbay_webhook_processing_failed",
       meta: { detail: err.message, eventId, eventType }
     });
-    return res.status(err.status || 500).json({ message: err.message || "Webhook processing failed." });
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+    return res.status(status).json({
+      message: status < 500 && err.expose
+        ? err.message
+        : "تعذّر معالجة إشعار الدفع."
+    });
   }
 }
 
