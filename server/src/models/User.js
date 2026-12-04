@@ -5,7 +5,11 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 80 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
-    role: { type: String, enum: ["user", "admin", "owner"], default: "user" },
+    role: {
+      type: String,
+      enum: ["user", "premium", "support", "moderator", "admin", "super_admin", "owner"],
+      default: "user"
+    },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
     tokenVersion: { type: Number, default: 0 },
     emailVerified: { type: Boolean, default: false },

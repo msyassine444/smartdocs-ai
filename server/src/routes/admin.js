@@ -7,13 +7,13 @@ import Payment from "../models/Payment.js";
 import AiUsageLog from "../models/AiUsageLog.js";
 import AuditLog from "../models/AuditLog.js";
 import SupportTicket from "../models/SupportTicket.js";
-import { isProtectedOwner, requireAdmin, requireAuth } from "../middleware/auth.js";
+import { isProtectedOwner, requireAdmin, requireAuth, requireStaff, ROLE_RANK } from "../middleware/auth.js";
 import { getConfiguredEnv } from "../utils/env.js";
 import { getAllPlans, invalidatePlanCache } from "../utils/quota.js";
 import { recordAudit } from "../utils/audit.js";
 
 const router = Router();
-router.use(requireAuth, requireAdmin);
+router.use(requireAuth, requireStaff);
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -202,7 +202,7 @@ router.get("/users", async (req, res, next) => {
   }
 });
 
-router.patch("/users/:id", async (req, res, next) => {
+router.patch("/users/:id", requireAdmin, async (req, res, next) => {
   try {
     const target = await User.findById(req.params.id);
     if (!target) return res.status(404).json({ message: "المستخدم غير موجود." });
@@ -220,13 +220,26 @@ router.patch("/users/:id", async (req, res, next) => {
       return res.status(403).json({ message: "لا يمكن لأي مسؤول تعديل حساب المالك الأساسي." });
     }
 
+    const actorRank = ROLE_RANK[req.userRole] || 0;
+    const targetRank = ROLE_RANK[target.role] || 1;
+    if (String(target._id) !== String(req.userId) && targetRank >= actorRank) {
+      return res.status(403).json({ message: "لا تملك صلاحية تعديل حساب برتبة مساوية أو أعلى من رتبتك." });
+    }
+
     if (String(target._id) === String(req.userId)) {
-      if (status === "suspended" || (role && role !== "admin")) {
-        return res.status(400).json({ message: "لا يمكنك تعليق حسابك الإداري أو إزالة صلاحيتك." });
+      if (status === "suspended" || (role && role !== req.userRole)) {
+        return res.status(400).json({ message: "لا يمكنك تعليق حسابك الإداري أو تغيير رتبتك." });
       }
     }
 
-    if (role && ["user", "admin"].includes(role)) target.role = role;
+    const assignableRoles = ["user", "premium", "support", "moderator", "admin", "super_admin"];
+    if (role && assignableRoles.includes(role)) {
+      const requestedRank = ROLE_RANK[role] || 1;
+      if (req.userRole !== "owner" && requestedRank >= actorRank) {
+        return res.status(403).json({ message: "لا يمكنك منح رتبة مساوية أو أعلى من رتبتك." });
+      }
+      target.role = role;
+    }
     if (status && ["active", "suspended"].includes(status)) {
       if (status === "suspended" && target.status !== "suspended") {
         target.tokenVersion = Number(target.tokenVersion ?? 0) + 1;

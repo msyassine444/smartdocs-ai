@@ -81,8 +81,27 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+export const ROLES = ["user", "premium", "support", "moderator", "admin", "super_admin", "owner"];
+export const STAFF_ROLES = ["support", "moderator", "admin", "super_admin", "owner"];
+export const ROLE_RANK = {
+  user: 1,
+  premium: 2,
+  support: 3,
+  moderator: 4,
+  admin: 5,
+  super_admin: 6,
+  owner: 7
+};
+
+export function requireStaff(req, res, next) {
+  if (!STAFF_ROLES.includes(req.userRole)) {
+    return res.status(403).json({ message: "صلاحية غير كافية. هذه الصفحة مخصصة لفريق الإدارة والدعم." });
+  }
+  next();
+}
+
 export function requireAdmin(req, res, next) {
-  if (!["admin", "owner"].includes(req.userRole)) {
+  if (!["admin", "super_admin", "owner"].includes(req.userRole)) {
     return res.status(403).json({ message: "صلاحية غير كافية. هذه الصفحة مخصصة للمسؤولين فقط." });
   }
   next();

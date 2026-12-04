@@ -291,16 +291,19 @@ export default function AdminPanel({ open, lang, onClose, onPlansUpdated }) {
                             <option value="pro">Pro</option>
                             <option value="business">Business</option>
                           </select>
-                          <button
-                            type="button"
-                            className="toolbar-btn"
+                          <select
+                            className="select-input compact"
+                            value={u.role || "user"}
                             disabled={busy}
-                            onClick={() =>
-                              updateUser(u._id, { role: u.role === "admin" ? "user" : "admin" })
-                            }
+                            onChange={(e) => updateUser(u._id, { role: e.target.value })}
                           >
-                            {u.role === "admin" ? (isEn ? "Make User" : "سحب إدارة") : isEn ? "Make Admin" : "منح إدارة"}
-                          </button>
+                            <option value="user">{isEn ? "User" : "مستخدم (User)"}</option>
+                            <option value="premium">{isEn ? "Premium" : "عضو مميز (Premium)"}</option>
+                            <option value="support">{isEn ? "Support" : "الدعم الفني (Support)"}</option>
+                            <option value="moderator">{isEn ? "Moderator" : "المشرف (Moderator)"}</option>
+                            <option value="admin">{isEn ? "Admin" : "المدير (Admin)"}</option>
+                            <option value="super_admin">{isEn ? "Super Admin" : "المدير العام (Super Admin)"}</option>
+                          </select>
                           <button
                             type="button"
                             className="toolbar-btn"

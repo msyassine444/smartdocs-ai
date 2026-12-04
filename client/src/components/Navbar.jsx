@@ -409,7 +409,7 @@ export default function Navbar({
                     <span>{t.supportBtn}</span>
                   </button>
 
-                  {["admin", "owner"].includes(user.role) && (
+                  {["support", "moderator", "admin", "super_admin", "owner"].includes(user.role) && (
                     <button
                       type="button"
                       className="kick-menu-item accent"
@@ -654,7 +654,7 @@ export default function Navbar({
                 <span>{t.supportBtn}</span>
               </button>
 
-              {["admin", "owner"].includes(user.role) && (
+              {["support", "moderator", "admin", "super_admin", "owner"].includes(user.role) && (
                 <button
                   type="button"
                   className="kick-menu-item accent"
