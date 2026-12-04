@@ -80,7 +80,7 @@ export function createApp() {
     }
 
     const secureOrigin = new URL(configuredBase).origin;
-    const safePath = `/${String(req.originalUrl || "/").replace(/^\\/+/, "")}`;
+    const safePath = `/${String(req.originalUrl || "/").replace(/^\/+/, "")}`;
     const target = new URL(safePath, `${secureOrigin}/`);
     return res.redirect(308, target.toString());
   });
