@@ -368,7 +368,22 @@ export default function App() {
           return;
         }
         const utterance = new SpeechSynthesisUtterance(spokenAnswer);
-        utterance.lang = lang === "en" ? "en-US" : "ar-SA";
+        const speechLanguage = lang === "en" ? "en-US" : "ar-SA";
+        utterance.lang = speechLanguage;
+
+        // Prefer a voice that actually supports the selected UI language.
+        const availableVoices = window.speechSynthesis.getVoices();
+        const languagePrefix = lang === "en" ? "en" : "ar";
+        const matchingVoices = availableVoices.filter((voice) =>
+          String(voice.lang || "").toLowerCase().startsWith(languagePrefix)
+        );
+        const preferredVoice =
+          (lang === "ar"
+            ? matchingVoices.find((voice) => /^ar-(ma|ma-|sa|eg)/i.test(voice.lang || ""))
+            : matchingVoices.find((voice) => /^en-(us|gb)/i.test(voice.lang || ""))) ||
+          matchingVoices[0];
+        if (preferredVoice) utterance.voice = preferredVoice;
+
         utterance.rate = 1;
         utterance.pitch = 1;
         utterance.onstart = () => setVoiceChatSpeaking(true);
