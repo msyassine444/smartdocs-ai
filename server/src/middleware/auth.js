@@ -1,7 +1,9 @@
 import jwt from "jsonwebtoken";
+import { timingSafeEqual } from "node:crypto";
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import { getConfiguredEnv } from "../utils/env.js";
+import { readCookie, SESSION_COOKIE, CSRF_COOKIE } from "../utils/session.js";
 
 /**
  * The verified ADMIN_EMAIL is the immutable primary owner identity.
@@ -39,10 +41,30 @@ export async function syncEnvAdminRole(user) {
   return user;
 }
 
+function cryptoSafeEqual(left, right) {
+  try {
+    return timingSafeEqual(Buffer.from(left), Buffer.from(right));
+  } catch {
+    return false;
+  }
+}
+
 export async function requireAuth(req, res, next) {
-  const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  const token = readCookie(req, SESSION_COOKIE);
   if (!token) return res.status(401).json({ message: "يرجى تسجيل الدخول." });
+
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const cookieToken = readCookie(req, CSRF_COOKIE);
+    const headerToken = req.get("X-CSRF-Token") || "";
+    if (
+      !cookieToken ||
+      !headerToken ||
+      cookieToken.length !== headerToken.length ||
+      !cryptoSafeEqual(cookieToken, headerToken)
+    ) {
+      return res.status(403).json({ message: "تعذّر التحقق من الطلب. حدّث الصفحة ثم أعد المحاولة." });
+    }
+  }
 
   let payload;
   try {
