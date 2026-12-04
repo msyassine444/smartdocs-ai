@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { isValidObjectId } from "mongoose";
 import Organization from "../models/Organization.js";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -6,6 +7,7 @@ import { getEffectivePlan, getPlanLimits } from "../utils/quota.js";
 import { recordAudit } from "../utils/audit.js";
 
 const router = Router();
+const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 router.use(requireAuth);
 
 router.get("/", async (req, res, next) => {
@@ -66,7 +68,9 @@ router.post("/members", async (req, res, next) => {
     }
 
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    if (!email) return res.status(400).json({ message: "البريد الإلكتروني للعضو مطلوب." });
+    if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
+      return res.status(400).json({ message: "يرجى إدخال بريد إلكتروني صالح للعضو." });
+    }
 
     const org = await Organization.findOne({ owner: req.userId });
     if (!org) return res.status(400).json({ message: "أنشئ اسم المؤسسة أولاً قبل إضافة الأعضاء." });
@@ -77,7 +81,7 @@ router.post("/members", async (req, res, next) => {
       });
     }
 
-    const memberUser = await User.findOne({ email }).select("name email");
+    const memberUser = await User.findOne({ email }).select("name email organization");
     if (!memberUser) {
       return res.status(404).json({ message: "لم يتم العثور على حساب مسجل بهذا البريد." });
     }
@@ -86,6 +90,9 @@ router.post("/members", async (req, res, next) => {
     }
     if (org.members.some((m) => String(m.user) === String(memberUser._id))) {
       return res.status(409).json({ message: "هذا العضو مضاف بالفعل." });
+    }
+    if (memberUser.organization && String(memberUser.organization) !== String(org._id)) {
+      return res.status(409).json({ message: "هذا الحساب مرتبط بالفعل بمؤسسة أخرى." });
     }
 
     org.members.push({
@@ -106,6 +113,9 @@ router.post("/members", async (req, res, next) => {
 
 router.delete("/members/:memberId", async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.memberId)) {
+      return res.status(404).json({ message: "العضو غير موجود." });
+    }
     const org = await Organization.findOne({ owner: req.userId });
     if (!org) return res.status(404).json({ message: "المؤسسة غير موجودة." });
 
