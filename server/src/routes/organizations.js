@@ -7,7 +7,7 @@ import { getEffectivePlan, getPlanLimits } from "../utils/quota.js";
 import { recordAudit } from "../utils/audit.js";
 
 const router = Router();
-const EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 router.use(requireAuth);
 
 router.get("/", async (req, res, next) => {
