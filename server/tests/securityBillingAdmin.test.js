@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { createApp } from "../src/index.js";
 import { errorHandler } from "../src/middleware/error.js";
+import { getSafeRequestPath } from "../src/utils/logger.js";
 import { sanitizeObject, sanitizeInputs } from "../src/middleware/sanitize.js";
 import { requireAuth, requireAdmin, syncEnvAdminRole, isProtectedOwner } from "../src/middleware/auth.js";
 import { detectValidatedFileType, computeFileHash } from "../src/utils/fileTypes.js";
@@ -356,4 +357,12 @@ test("error handler never exposes internal server error details", () => {
   assert.equal(statusCode, 500);
   assert.equal(payload.message, "حدث خطأ غير متوقع. حاول مرة أخرى.");
   assert.equal(payload.message.includes("private-host"), false);
+});
+
+test("request log paths never include query-string tokens", () => {
+  assert.equal(
+    getSafeRequestPath({ originalUrl: "/auth/reset?token=secret-value&email=user@example.com" }),
+    "/auth/reset"
+  );
+  assert.equal(getSafeRequestPath({ path: "/api/documents" }), "/api/documents");
 });
