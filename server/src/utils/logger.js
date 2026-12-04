@@ -21,6 +21,13 @@ export function logEvent(level, message, meta = {}) {
   }
 }
 
+export function getSafeRequestPath(req) {
+  const rawPath = typeof req?.path === "string"
+    ? req.path
+    : String(req?.originalUrl || "/").split("?")[0];
+  return rawPath.slice(0, 2048);
+}
+
 export function reportError(err, context = {}) {
   logEvent("error", err?.message || "Unexpected error", {
     name: err?.name,
@@ -55,7 +62,7 @@ export function requestLogger(req, res, next) {
     logEvent("info", "http_request", {
       requestId,
       method: req.method,
-      path: req.originalUrl,
+      path: getSafeRequestPath(req),
       status: res.statusCode,
       durationMs: Date.now() - startedAt
     });
