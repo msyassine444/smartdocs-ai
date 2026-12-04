@@ -51,8 +51,12 @@ function cryptoSafeEqual(left, right) {
 
 export async function requireAuth(req, res, next) {
   const cookieToken = readCookie(req, SESSION_COOKIE);
-  const authorization = req.get("Authorization") || "";
-  const nativeBearer = req.get("X-Client-Type") === "native" && authorization.startsWith("Bearer ")
+  const getHeader = (name) =>
+    typeof req.get === "function"
+      ? req.get(name) || ""
+      : req.headers?.[name.toLowerCase()] || "";
+  const authorization = getHeader("Authorization");
+  const nativeBearer = getHeader("X-Client-Type") === "native" && authorization.startsWith("Bearer ")
     ? authorization.slice(7)
     : "";
   const token = cookieToken || nativeBearer;
@@ -60,7 +64,7 @@ export async function requireAuth(req, res, next) {
 
   if (cookieToken && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const cookieToken = readCookie(req, CSRF_COOKIE);
-    const headerToken = req.get("X-CSRF-Token") || "";
+    const headerToken = getHeader("X-CSRF-Token");
     if (
       !cookieToken ||
       !headerToken ||
