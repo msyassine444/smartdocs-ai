@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Router } from "express";
+import { isValidObjectId } from "mongoose";
 import User from "../models/User.js";
 import Document from "../models/Document.js";
 import Payment from "../models/Payment.js";
@@ -29,6 +30,10 @@ import {
 } from "../utils/blokbay.js";
 
 const router = Router();
+router.param("id", (_req, res, next, id) => {
+  if (!isValidObjectId(id)) return res.status(404).json({ message: "الفاتورة غير موجودة." });
+  next();
+});
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 function normalizeTargetPlan(rawPlan) {
