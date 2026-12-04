@@ -354,7 +354,20 @@ export default function App() {
           return;
         }
 
-        const utterance = new SpeechSynthesisUtterance(answer);
+        const spokenAnswer = answer
+          .replace(/```[\\s\\S]*?```/g, " ")
+          .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, " ")
+          .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
+          .replace(/https?:\\/\\/\\S+/g, " ")
+          .replace(/[#*_>`~]/g, "")
+          .replace(/\\s+/g, " ")
+          .trim();
+        if (!spokenAnswer) {
+          voiceChatProcessingRef.current = false;
+          startVoiceRecognition();
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(spokenAnswer);
         utterance.lang = lang === "en" ? "en-US" : "ar-SA";
         utterance.rate = 1;
         utterance.pitch = 1;
@@ -2097,11 +2110,16 @@ export default function App() {
                     {speechSupported && !isAskingThisDoc && (
                       <button
                         type="button"
-                        className={`voice-chat-btn ${voiceChatActive ? "active" : ""}`}
+                        className={`voice-chat-btn ${voiceChatActive ? "active" : ""} ${voiceChatSpeaking ? "speaking" : ""} ${voiceChatListening ? "listening" : ""}`}
                         onClick={toggleVoiceChat}
+                        disabled={!voiceChatActive && isAskingAny}
                         title={
                           voiceChatActive
-                            ? (lang === "en" ? "End voice chat" : "إنهاء المحادثة الصوتية")
+                            ? voiceChatSpeaking
+                              ? (lang === "en" ? "Speaking — click to end" : "أتحدث الآن — اضغط للإنهاء")
+                              : voiceChatListening
+                                ? (lang === "en" ? "Listening — click to end" : "أستمع الآن — اضغط للإنهاء")
+                                : (lang === "en" ? "End voice chat" : "إنهاء المحادثة الصوتية")
                             : (lang === "en" ? "Start voice chat" : "بدء محادثة صوتية")
                         }
                         aria-label={
