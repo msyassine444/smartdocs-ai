@@ -136,13 +136,13 @@ test("HTTP API reports health, plans, CORS, and unconfigured billing cleanly", a
       });
       const checkoutRes = await fetch(`${baseUrl}/api/billing/checkout`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}`, "X-Client-Type": "native" }
       });
       assert.equal(checkoutRes.status, 503);
 
       const blokbayCreateRes = await fetch(`${baseUrl}/api/billing/blokbay/create-payment`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}`, "X-Client-Type": "native" }
       });
       assert.equal(blokbayCreateRes.status, 503);
 
@@ -153,7 +153,7 @@ test("HTTP API reports health, plans, CORS, and unconfigured billing cleanly", a
 
       const paypalCreateRes = await fetch(`${baseUrl}/api/billing/paypal/create-order`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}`, "X-Client-Type": "native" }
       });
       assert.equal(paypalCreateRes.status, 503);
 
