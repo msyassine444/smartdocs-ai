@@ -203,33 +203,71 @@ export default function App() {
   }
 
   function toggleVoiceInput() {
-    if (!speechSupported) return;
+    if (!speechSupported) {
+      showNotice(
+        lang === "en"
+          ? "Voice input is not supported in this browser. Try Chrome or Edge."
+          : "الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو Edge.",
+        "error"
+      );
+      return;
+    }
     if (listening && recognitionRef.current) {
       recognitionRef.current.stop();
       return;
     }
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new SpeechRec();
+    const baseText = question.trim();
     rec.lang = lang === "en" ? "en-US" : "ar-SA";
-    rec.interimResults = false;
+    rec.continuous = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onstart = () => setListening(true);
     rec.onend = () => {
       setListening(false);
       recognitionRef.current = null;
     };
-    rec.onerror = () => {
+    rec.onerror = (event) => {
       setListening(false);
       recognitionRef.current = null;
+      const err = event?.error;
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        showNotice(
+          lang === "en"
+            ? "Microphone permission denied. Please allow mic access."
+            : "تم رفض صلاحية الميكروفون. يرجى السماح بالوصول للميكروفون.",
+          "error"
+        );
+      } else if (err === "no-speech") {
+        showNotice(
+          lang === "en" ? "No speech detected. Try again." : "لم يتم التقاط صوت. حاول مرة أخرى.",
+          "error"
+        );
+      } else if (err !== "aborted") {
+        showNotice(
+          lang === "en" ? "Voice input failed. Try again." : "تعذّر الإملاء الصوتي. حاول مرة أخرى.",
+          "error"
+        );
+      }
     };
     rec.onresult = (event) => {
-      const transcript = event?.results?.[0]?.[0]?.transcript || "";
-      if (transcript.trim()) {
-        setQuestion((prev) => (prev ? `${prev.trim()} ${transcript.trim()}` : transcript.trim()));
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0]?.transcript || "";
+      }
+      const clean = transcript.trim();
+      if (clean) {
+        setQuestion(baseText ? `${baseText} ${clean}` : clean);
       }
     };
     recognitionRef.current = rec;
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+      recognitionRef.current = null;
+    }
   }
 
   const lastAssistantId = useMemo(() => {
