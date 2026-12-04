@@ -34,7 +34,7 @@ import {
   extractErrorMessage,
   readSSEStream,
   setApiLanguage,
-  setAuthToken
+  getCsrfToken
 } from "./api.js";
 import { TRANSLATIONS } from "./i18n/translations.js";
 import Markdown from "./components/Markdown.jsx";
@@ -86,9 +86,9 @@ export default function App() {
   const [theme, setTheme] = useState(() => (localStorage.getItem("sd_theme") === "light" ? "light" : "dark"));
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ar;
 
-  const [token, setTokenState] = useState(() => localStorage.getItem("sd_token"));
+  const [token, setTokenState] = useState(null);
   const [user, setUser] = useState(null);
-  const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem("sd_token")));
+  const [authChecking, setAuthChecking] = useState(true);
   const [authMode, setAuthMode] = useState("login"); // login | register | forgot | reset
   const [resetToken, setResetToken] = useState("");
   const [auth, setAuth] = useState({ name: "", email: "", password: "" });
@@ -247,8 +247,7 @@ export default function App() {
         showNotice(
           lang === "en" ? "Voice input failed. Try again." : "تعذّر الإملاء الصوتي. حاول مرة أخرى.",
           "error"
-        );
-      }
+        );      }
     };
     rec.onresult = (event) => {
       let transcript = "";
@@ -288,9 +287,8 @@ export default function App() {
     uploadAbortRef.current?.abort();
     uploadAbortRef.current = null;
     recognitionRef.current?.stop();
-    localStorage.removeItem("sd_token");
+    apiClient.post("/auth/logout").catch(() => {});
     setTokenState(null);
-    setAuthToken(null);
     setUser(null);
     setDocs([]);
     setDashActivity(null);
@@ -359,10 +357,6 @@ export default function App() {
   function toggleLang() {
     setLang((prev) => (prev === "ar" ? "en" : "ar"));
   }
-
-  useEffect(() => {
-    setAuthToken(token);
-  }, [token]);
 
   useEffect(() => {
     const interceptorId = apiClient.interceptors.response.use(
@@ -456,9 +450,7 @@ export default function App() {
       apiClient
         .post("/auth/verify-email", { token: vToken })
         .then((r) => {
-          localStorage.setItem("sd_token", r.data.token);
-          setAuthToken(r.data.token);
-          setTokenState(r.data.token);
+          setTokenState(true);
           setUser(r.data.user);
           showNotice(r.data.message || "تم تفعيل البريد الإلكتروني بنجاح.", "success");
         })
@@ -470,12 +462,6 @@ export default function App() {
       return;
     }
 
-    if (!token) {
-      setAuthChecking(false);
-      return;
-    }
-
-    setAuthToken(token);
     if (paypalStatus === "success" && paypalOrderId) {
       setBusy(true);
       apiClient
@@ -497,8 +483,8 @@ export default function App() {
     }
 
     apiClient
-      .get("/auth/me")
-      .then((r) => {
+      .get("/auth/me")      .then((r) => {
+        setTokenState(true);
         setUser(r.data.user);
         if (blokbayStatus && blokbayRef) {
           refreshBlokbayPaymentStatus(blokbayRef, blokbayStatus === "cancel");
@@ -660,9 +646,7 @@ export default function App() {
         return;
       }
 
-      localStorage.setItem("sd_token", r.data.token);
-      setAuthToken(r.data.token);
-      setTokenState(r.data.token);
+      setTokenState(true);
       setUser(r.data.user);
       setAuth({ name: "", email: "", password: "" });
     } catch (e) {
@@ -747,8 +731,7 @@ export default function App() {
         setUser((u) => (u ? { ...u, quota: r.data.quota } : u));
       }
       showNotice(
-        created.extractionMethod === "gemini-ocr" || created.extractionMethod === "image-ocr"
-          ? lang === "en"
+        created.extractionMethod === "gemini-ocr" || created.extractionMethod === "image-ocr"          ? lang === "en"
             ? "Uploaded and read with high-accuracy AI OCR."
             : "تم رفع الملف وقراءته بدقة عبر الذكاء الاصطناعي (OCR)."
           : lang === "en"
@@ -853,10 +836,11 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
+        credentials: "include",
         signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          ...(getCsrfToken() ? { "X-CSRF-Token": getCsrfToken() } : {}),
           "Accept-Language": lang === "en" ? "en" : "ar"
         },
         body: JSON.stringify(body || {})
@@ -997,8 +981,7 @@ export default function App() {
 
     return await streamAnswer({
       endpoint: `/documents/${docId}/ask`,
-      body: { question: cleanQ, mode },
-      docId,
+      body: { question: cleanQ, mode },      docId,
       tempIds: { user: tempUserId, assistant: tempAssistantId },
       expectedUserText: cleanQ,
       restoreQuestionOnFail: mode === "ask" && overrideQuestion === null ? cleanQ : null
@@ -1247,8 +1230,7 @@ export default function App() {
               </label>
             )}
 
-            {authMode === "login" && (
-              <div className="forgot-row">
+            {authMode === "login" && (              <div className="forgot-row">
                 <button
                   type="button"
                   className="foot-link"
@@ -1497,8 +1479,7 @@ export default function App() {
 
               <button
                 type="button"
-                className={`dropzone ${dragging ? "over" : ""}`}
-                disabled={busy}
+                className={`dropzone ${dragging ? "over" : ""}`}                disabled={busy}
                 onClick={() => fileRef.current?.click()}
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -1747,8 +1728,7 @@ export default function App() {
                               <div className="citations-list">
                                 {m.citations.map((c, idx) => (
                                   <div key={`${m._id}-cite-${idx}`} className="citation-item">
-                                    <span className="citation-page">
-                                      {c.pageEnd && c.pageEnd !== c.pageStart
+                                    <span className="citation-page">                                      {c.pageEnd && c.pageEnd !== c.pageStart
                                         ? `${t.pagesWord} ${c.pageStart}-${c.pageEnd}`
                                         : `${t.pageWord} ${c.pageStart}`}
                                     </span>
@@ -1997,8 +1977,7 @@ export default function App() {
         payments={payments}        billingConfigured={billingConfigured}
         onClose={() => setAccountOpen(false)}
         onOpenPricing={() => {
-          setAccountOpen(false);
-          setPricingOpen(true);
+          setAccountOpen(false);          setPricingOpen(true);
         }}
         onCancelSubscription={handleCancelSubscription}
         onDowngradeFree={handleDowngradeFree}
@@ -2038,11 +2017,6 @@ export default function App() {
               currentPassword,
               newPassword
             });
-            if (r.data?.token) {
-              localStorage.setItem("sd_token", r.data.token);
-              setAuthToken(r.data.token);
-              setTokenState(r.data.token);
-            }
             return r.data.message;
           } catch (err) {
             throw new Error(extractErrorMessage(err));
