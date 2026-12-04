@@ -56,6 +56,35 @@ export function createApp() {
     app.set("trust proxy", 1);
   }
 
+  app.use((req, res, next) => {
+    const isLoopback =
+      req.ip === "127.0.0.1" ||
+      req.ip === "::1" ||
+      req.ip === "::ffff:127.0.0.1";
+    if (!isProduction || req.secure || isLoopback) return next();
+
+    const configuredBase = [process.env.APP_URL, process.env.RENDER_EXTERNAL_URL]
+      .map((value) => String(value || "").trim())
+      .find((value) => {
+        try {
+          return new URL(value).protocol === "https:";
+        } catch {
+          return false;
+        }
+      });
+
+    if (!configuredBase) {
+      return res.status(503).json({
+        message: "يتطلب الاتصال الآمن ضبط APP_URL بعنوان HTTPS على الخادم."
+      });
+    }
+
+    const secureOrigin = new URL(configuredBase).origin;
+    const safePath = `/${String(req.originalUrl || "/").replace(/^\\/+/, "")}`;
+    const target = new URL(safePath, `${secureOrigin}/`);
+    return res.redirect(308, target.toString());
+  });
+
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
