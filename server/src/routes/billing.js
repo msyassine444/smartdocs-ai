@@ -375,6 +375,7 @@ router.post("/paypal/create-order", requireAuth, async (req, res, next) => {
     }
 
     const targetPlan = normalizeTargetPlan(req.body?.planId);
+    if (!targetPlan) return res.status(400).json({ message: "الخطة المطلوبة غير صالحة." });
     const planLimits = await getPlanLimits(targetPlan);
     const user = await User.findById(req.userId).select("plan proExpiresAt subscriptionStatus").lean();
     if (!user) return res.status(404).json({ message: "المستخدم غير موجود." });
@@ -505,6 +506,7 @@ router.post("/checkout", requireAuth, async (req, res, next) => {
     }
 
     const targetPlan = normalizeTargetPlan(req.body?.planId);
+    if (!targetPlan) return res.status(400).json({ message: "الخطة المطلوبة غير صالحة." });
     const planLimits = await getPlanLimits(targetPlan);
     const user = await User.findById(req.userId)
       .select("email plan proExpiresAt subscriptionStatus stripeCustomerId")
