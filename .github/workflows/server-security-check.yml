@@ -33,6 +33,10 @@ jobs:
         working-directory: server
         run: npm ci
 
+      - name: Audit server dependencies
+        working-directory: server
+        run: npm audit --audit-level=high
+
       - name: Run server tests
         working-directory: server
         run: npm test
@@ -44,6 +48,10 @@ jobs:
       - name: Install client dependencies
         working-directory: client
         run: npm ci
+
+      - name: Audit client dependencies
+        working-directory: client
+        run: npm audit --audit-level=high
 
       - name: Build web client
         working-directory: client
