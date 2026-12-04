@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { createApp } from "../src/index.js";
+import { errorHandler } from "../src/middleware/error.js";
 import { sanitizeObject, sanitizeInputs } from "../src/middleware/sanitize.js";
 import { requireAuth, requireAdmin, syncEnvAdminRole, isProtectedOwner } from "../src/middleware/auth.js";
 import { detectValidatedFileType, computeFileHash } from "../src/utils/fileTypes.js";
@@ -329,4 +330,30 @@ test("Production mode enables HSTS, Content-Security-Policy, and disables X-Powe
 
   if (prevEnv === undefined) delete process.env.NODE_ENV;
   else process.env.NODE_ENV = prevEnv;
+});
+
+test("error handler never exposes internal server error details", () => {
+  let statusCode = 0;
+  let payload = null;
+  const res = {
+    status(code) {
+      statusCode = code;
+      return this;
+    },
+    json(body) {
+      payload = body;
+      return this;
+    }
+  };
+
+  errorHandler(
+    Object.assign(new Error("mongodb://private-host/credentials"), { status: 500, expose: true }),
+    { requestId: "test-request", method: "GET", originalUrl: "/api/private" },
+    res,
+    () => {}
+  );
+
+  assert.equal(statusCode, 500);
+  assert.equal(payload.message, "حدث خطأ غير متوقع. حاول مرة أخرى.");
+  assert.equal(payload.message.includes("private-host"), false);
 });
