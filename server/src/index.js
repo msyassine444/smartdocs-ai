@@ -52,9 +52,7 @@ export function createApp() {
   const trustProxy = process.env.TRUST_PROXY;
   if (trustProxy !== undefined && trustProxy !== "") {
     if (trustProxy === "true") {
-      // Back4App terminates public TLS at its managed proxy and forwards
-      // X-Forwarded-* headers to this container.
-      app.set("trust proxy", true);
+      app.set("trust proxy", 1);
     } else if (trustProxy === "false") {
       app.set("trust proxy", false);
     } else {
@@ -62,39 +60,13 @@ export function createApp() {
       app.set("trust proxy", Number.isInteger(proxyHops) && proxyHops >= 0 ? proxyHops : trustProxy);
     }
   } else if (isProduction) {
-    // Trust the hosting platform's forwarded protocol so HTTPS requests
-    // are not mistaken for HTTP and redirected back to the same URL.
-    app.set("trust proxy", true);
+    app.set("trust proxy", 1);
   }
 
-  app.use((req, res, next) => {
-    const isLoopback =
-      req.ip === "127.0.0.1" ||
-      req.ip === "::1" ||
-      req.ip === "::ffff:127.0.0.1";
-    if (!isProduction || req.secure || isLoopback) return next();
-
-    const configuredBase = [process.env.APP_URL, process.env.RENDER_EXTERNAL_URL]
-      .map((value) => String(value || "").trim())
-      .find((value) => {
-        try {
-          return new URL(value).protocol === "https:";
-        } catch {
-          return false;
-        }
-      });
-
-    if (!configuredBase) {
-      return res.status(503).json({
-        message: "يتطلب الاتصال الآمن ضبط APP_URL بعنوان HTTPS على الخادم."
-      });
-    }
-
-    const secureOrigin = new URL(configuredBase).origin;
-    const safePath = `/${String(req.originalUrl || "/").replace(/^\/+/, "")}`;
-    const target = new URL(safePath, `${secureOrigin}/`);
-    return res.redirect(308, target.toString());
-  });
+  // Back4App terminates public TLS at its edge proxy and may forward
+  // requests to the container over HTTP without preserving X-Forwarded-Proto.
+  // Enforcing HTTPS here using req.secure creates an infinite redirect loop.
+  // Public HTTP-to-HTTPS redirection is handled by the hosting platform.
 
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
