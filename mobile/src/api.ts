@@ -24,6 +24,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const token = await getToken();
   const headers = new Headers(options.headers || {});
   headers.set("Accept-Language", "ar");
+  headers.set("X-Client-Type", "native");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -61,7 +62,8 @@ export async function askDocument(documentId: string, question: string, mode: "a
     headers: {
       "Content-Type": "application/json",
       "Authorization": token ? `Bearer ${token}` : "",
-      "Accept-Language": "ar"
+      "Accept-Language": "ar",
+      "X-Client-Type": "native"
     },
     body: JSON.stringify({ question, mode })
   });
