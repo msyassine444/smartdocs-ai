@@ -63,13 +63,13 @@ export async function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ message: "يرجى تسجيل الدخول." });
 
   if (cookieToken && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
-    const cookieToken = readCookie(req, CSRF_COOKIE);
+    const csrfCookieToken = readCookie(req, CSRF_COOKIE);
     const headerToken = getHeader("X-CSRF-Token");
     if (
-      !cookieToken ||
+      !csrfCookieToken ||
       !headerToken ||
-      cookieToken.length !== headerToken.length ||
-      !cryptoSafeEqual(cookieToken, headerToken)
+      csrfCookieToken.length !== headerToken.length ||
+      !cryptoSafeEqual(csrfCookieToken, headerToken)
     ) {
       return res.status(403).json({ message: "تعذّر التحقق من الطلب. حدّث الصفحة ثم أعد المحاولة." });
     }
