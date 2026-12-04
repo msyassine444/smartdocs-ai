@@ -137,7 +137,7 @@ router.post("/register", registerLimiter, async (req, res, next) => {
       });
     }
 
-    issueSessionCookies(res, signToken(user));
+    if (!isNativeClient(req)) issueSessionCookies(res, signToken(user));
     res.status(201).json({
       ...(isNativeClient(req) ? { token: signToken(user) } : {}),
       user: await buildPublicUser(user, 0),
@@ -184,7 +184,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
     const usage = await syncUserStorageBytes(user._id);
     user.storageBytesUsed = usage.totalBytes;
 
-    issueSessionCookies(res, signToken(user));
+    if (!isNativeClient(req)) issueSessionCookies(res, signToken(user));
     res.json({
       ...(isNativeClient(req) ? { token: signToken(user) } : {}),
       user: await buildPublicUser(user, usage.docCount)
@@ -217,7 +217,7 @@ router.post("/verify-email", async (req, res, next) => {
     recordAudit({ category: "auth", action: "user_email_verified", actor: user._id, ip: req.ip });
 
     const docCount = await Document.countDocuments({ owner: user._id });
-    issueSessionCookies(res, signToken(user));
+    if (!isNativeClient(req)) issueSessionCookies(res, signToken(user));
     res.json({
       message: "تم تفعيل البريد الإلكتروني بنجاح.",
       ...(isNativeClient(req) ? { token: signToken(user) } : {}),
@@ -372,7 +372,7 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
     await user.save();
 
     recordAudit({ category: "security", action: "password_changed", actor: user._id, ip: req.ip });
-    issueSessionCookies(res, signToken(user));
+    if (!isNativeClient(req)) issueSessionCookies(res, signToken(user));
     res.json({
       message: "تم تحديث كلمة المرور بنجاح وإبطال الجلسات الأخرى.",
       ...(isNativeClient(req) ? { token: signToken(user) } : {})
