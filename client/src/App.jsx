@@ -355,12 +355,12 @@ export default function App() {
         }
 
         const spokenAnswer = answer
-          .replace(/```[\\s\\S]*?```/g, " ")
-          .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, " ")
-          .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
-          .replace(/https?:\\/\\/\\S+/g, " ")
+          .replace(/```[\s\S]*?```/g, " ")
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+          .replace(/https?:\/\/\S+/g, " ")
           .replace(/[#*_>`~]/g, "")
-          .replace(/\\s+/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
         if (!spokenAnswer) {
           voiceChatProcessingRef.current = false;
