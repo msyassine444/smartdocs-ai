@@ -326,8 +326,8 @@ export default function App() {
       if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
         showNotice(
           lang === "en"
-            ? "Microphone permission denied. Allow microphone access and start voice chat again."
-            : "تم رفض صلاحية الميكروفون. اسمح بالوصول للميكروفون ثم ابدأ المحادثة الصوتية مجدداً.",
+            ? "Speech recognition was blocked by the browser or its speech service. Check microphone access and browser support, then try again."
+            : "تم حظر التعرّف على الكلام من المتصفح أو خدمة التعرّف الصوتي. تحقق من دعم المتصفح والميكروفون ثم حاول مجدداً.",
           "error"
         );
         stopVoiceChat();
@@ -404,7 +404,7 @@ export default function App() {
     }
   }
 
-  function toggleVoiceChat() {
+  async function toggleVoiceChat() {
     if (voiceChatActiveRef.current) {
       stopVoiceChat();
       return;
@@ -418,10 +418,38 @@ export default function App() {
       );
       return;
     }
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      showNotice(
+        lang === "en"
+          ? "Microphone access requires HTTPS and a browser that supports microphone capture."
+          : "الوصول إلى الميكروفون يتطلب اتصال HTTPS ومتصفحاً يدعم التقاط الصوت.",
+        "error"
+      );
+      return;
+    }
     if (!selected) {
       showNotice(lang === "en" ? "Upload or select a document first." : "ارفع مستنداً أو اختر مستنداً أولاً.", "error");
       return;
     }
+
+    let permissionStream;
+    try {
+      permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permissionStream.getTracks().forEach((track) => track.stop());
+    } catch (error) {
+      const errorName = error?.name;
+      const message =
+        errorName === "NotFoundError" || errorName === "DevicesNotFoundError"
+          ? (lang === "en" ? "No microphone was found. Connect or enable a microphone, then try again." : "لم يتم العثور على ميكروفون. وصّل الميكروفون أو فعّله ثم حاول مجدداً.")
+          : errorName === "NotReadableError" || errorName === "TrackStartError"
+            ? (lang === "en" ? "The microphone is busy or unavailable. Close other apps using it, then try again." : "الميكروفون مشغول أو غير متاح. أغلق التطبيقات الأخرى التي تستخدمه ثم حاول مجدداً.")
+            : errorName === "NotAllowedError" || errorName === "SecurityError"
+              ? (lang === "en" ? "The browser denied microphone access. Check this site's microphone permission and your operating-system privacy settings." : "رفض المتصفح الوصول إلى الميكروفون. تحقق من صلاحية الموقع وإعدادات الخصوصية في النظام.")
+              : (lang === "en" ? "Could not access the microphone. Check your device and browser settings." : "تعذّر الوصول إلى الميكروفون. تحقق من الجهاز وإعدادات المتصفح.");
+      showNotice(message, "error");
+      return;
+    }
+
     voiceChatActiveRef.current = true;
     voiceChatProcessingRef.current = false;
     setVoiceChatActive(true);
