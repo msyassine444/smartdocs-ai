@@ -50,10 +50,15 @@ function cryptoSafeEqual(left, right) {
 }
 
 export async function requireAuth(req, res, next) {
-  const token = readCookie(req, SESSION_COOKIE);
+  const cookieToken = readCookie(req, SESSION_COOKIE);
+  const authorization = req.get("Authorization") || "";
+  const nativeBearer = req.get("X-Client-Type") === "native" && authorization.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : "";
+  const token = cookieToken || nativeBearer;
   if (!token) return res.status(401).json({ message: "يرجى تسجيل الدخول." });
 
-  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+  if (cookieToken && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const cookieToken = readCookie(req, CSRF_COOKIE);
     const headerToken = req.get("X-CSRF-Token") || "";
     if (
