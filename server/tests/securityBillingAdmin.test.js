@@ -316,6 +316,23 @@ test("HTTP security & admin/billing authorization guards reject unauthenticated 
   else process.env.BLOKBAY_WEBHOOK_SECRET = prevWebhook;
 });
 
+test("production trusts the hosting proxy forwarded protocol to prevent HTTPS redirect loops", () => {
+  const prevEnv = process.env.NODE_ENV;
+  const prevTrustProxy = process.env.TRUST_PROXY;
+  process.env.NODE_ENV = "production";
+  delete process.env.TRUST_PROXY;
+
+  try {
+    const { app } = createApp();
+    assert.equal(app.get("trust proxy"), true);
+  } finally {
+    if (prevEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv;
+    if (prevTrustProxy === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = prevTrustProxy;
+  }
+});
+
 test("Production mode enables HSTS, Content-Security-Policy, and disables X-Powered-By", async () => {
   const prevEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
