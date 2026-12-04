@@ -65,6 +65,13 @@ const gitignoreOk =
   gitignore.includes("*.pem");
 
 const env = parseEnvFile(serverEnvPath);
+const publicAppUrl = env.APP_URL || process.env.APP_URL || env.RENDER_EXTERNAL_URL || process.env.RENDER_EXTERNAL_URL || "";
+let publicAppUrlUsesHttps = false;
+try {
+  publicAppUrlUsesHttps = new URL(publicAppUrl).protocol === "https:";
+} catch {
+  publicAppUrlUsesHttps = false;
+}
 const jwtVal = env.JWT_SECRET || process.env.JWT_SECRET || "";
 const jwtStrong =
   isConfiguredValue(jwtVal) && jwtVal.length >= 32 && new Set(jwtVal).size >= 8;
@@ -76,6 +83,10 @@ const checks = [
   { name: "JWT_SECRET >= 32 chars & high entropy", pass: jwtStrong },
   { name: "MONGODB_URI configured", pass: isConfiguredValue(env.MONGODB_URI || process.env.MONGODB_URI) },
   { name: "OPENAI_API_KEY configured", pass: isConfiguredValue(env.OPENAI_API_KEY || process.env.OPENAI_API_KEY) },
+  {
+    name: "Public APP_URL/RENDER_EXTERNAL_URL uses HTTPS in production",
+    pass: process.env.NODE_ENV !== "production" || publicAppUrlUsesHttps
+  },
   {
     name: "ADMIN_EMAIL configured (needed for first admin)",
     warnOnly: true,
