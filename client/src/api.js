@@ -5,7 +5,26 @@ export const API_BASE =
   import.meta.env.VITE_API_URL || "/api";
 
 export const apiClient = axios.create({
-  baseURL: API_BASE
+  baseURL: API_BASE,
+  withCredentials: true
+});
+
+export function getCsrfToken() {
+  const prefix = "sd_csrf=";
+  const item = document.cookie.split("; ").find((cookie) => cookie.startsWith(prefix));
+  return item ? decodeURIComponent(item.slice(prefix.length)) : "";
+}
+
+apiClient.interceptors.request.use((config) => {
+  const method = String(config.method || "get").toLowerCase();
+  if (!["get", "head", "options"].includes(method)) {
+    const csrfToken = getCsrfToken();
+    if (csrfToken) {
+      config.headers = config.headers || {};
+      config.headers["X-CSRF-Token"] = csrfToken;
+    }
+  }
+  return config;
 });
 
 let currentLang = "ar";
@@ -15,12 +34,9 @@ export function setApiLanguage(lang) {
   apiClient.defaults.headers.common["Accept-Language"] = currentLang;
 }
 
-export function setAuthToken(token) {
-  if (token) {
-    apiClient.defaults.headers.common.Authorization = `Bearer ${token}`;
-  } else {
-    delete apiClient.defaults.headers.common.Authorization;
-  }
+// Authentication is cookie-based. JWTs are never stored in browser-accessible storage.
+export function setAuthToken() {
+  delete apiClient.defaults.headers.common.Authorization;
 }
 
 export function extractErrorMessage(error, lang = currentLang) {
