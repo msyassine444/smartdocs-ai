@@ -78,7 +78,7 @@ export function createApp() {
     cors((req, cb) => {
       const origin = req.headers.origin;
       if (!origin || allowedOrigins.has(origin)) {
-        return cb(null, { origin: true });
+        return cb(null, { origin: true, credentials: true });
       }
       // Allow same-origin browser requests when Express serves the client bundle.
       if (shouldServeClient) {
