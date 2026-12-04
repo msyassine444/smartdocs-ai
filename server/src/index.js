@@ -51,9 +51,20 @@ export function createApp() {
 
   const trustProxy = process.env.TRUST_PROXY;
   if (trustProxy !== undefined && trustProxy !== "") {
-    app.set("trust proxy", trustProxy === "true" ? 1 : Number(trustProxy) || trustProxy);
+    if (trustProxy === "true") {
+      // Back4App terminates public TLS at its managed proxy and forwards
+      // X-Forwarded-* headers to this container.
+      app.set("trust proxy", true);
+    } else if (trustProxy === "false") {
+      app.set("trust proxy", false);
+    } else {
+      const proxyHops = Number(trustProxy);
+      app.set("trust proxy", Number.isInteger(proxyHops) && proxyHops >= 0 ? proxyHops : trustProxy);
+    }
   } else if (isProduction) {
-    app.set("trust proxy", 1);
+    // Trust the hosting platform's forwarded protocol so HTTPS requests
+    // are not mistaken for HTTP and redirected back to the same URL.
+    app.set("trust proxy", true);
   }
 
   app.use((req, res, next) => {
