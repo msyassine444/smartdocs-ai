@@ -26,7 +26,7 @@ function scanSourceForLeaks(dir) {
       continue;
     }
     if (entry.name.startsWith(".env") || full.includes(`${path.sep}tests${path.sep}`)) continue;
-    if (!/\.(js|jsx|mjs|json|yml|yaml|md|html|css)$/.test(entry.name)) continue;
+    if (!/\.(js|jsx|ts|tsx|mjs|json|yml|yaml|md|html|css|sh)$/.test(entry.name)) continue;
     const content = fs.readFileSync(full, "utf8");
     for (const pat of SECRET_PATTERNS) {
       if (pat.re.test(content)) {
