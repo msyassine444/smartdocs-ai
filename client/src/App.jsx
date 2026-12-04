@@ -25,6 +25,7 @@ import {
   Star,
   Mic,
   MicOff,
+  AudioLines,
   Sparkles,
   Clock
 } from "lucide-react";
@@ -127,6 +128,9 @@ export default function App() {
   const [reExtracting, setReExtracting] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceChatActive, setVoiceChatActive] = useState(false);
+  const [voiceChatListening, setVoiceChatListening] = useState(false);
+  const [voiceChatSpeaking, setVoiceChatSpeaking] = useState(false);
   const [plans, setPlans] = useState([]);
   const [gateways, setGateways] = useState({ blokbay: false, blokbayAssets: [], paypal: false, stripe: false });
   const [payments, setPayments] = useState([]);
@@ -163,6 +167,9 @@ export default function App() {
   const searchInputRef = useRef(null);
   const docSwitchRef = useRef(null);
   const recognitionRef = useRef(null);
+  const voiceChatRecognitionRef = useRef(null);
+  const voiceChatActiveRef = useRef(false);
+  const voiceChatProcessingRef = useRef(false);
   const dragDepthRef = useRef(0);
   const abortRef = useRef(null);
   const uploadAbortRef = useRef(null);
@@ -270,6 +277,163 @@ export default function App() {
     }
   }
 
+
+  function stopVoiceChat() {
+    voiceChatActiveRef.current = false;
+    voiceChatProcessingRef.current = false;
+    setVoiceChatActive(false);
+    setVoiceChatListening(false);
+    setVoiceChatSpeaking(false);
+    try {
+      voiceChatRecognitionRef.current?.stop();
+    } catch {
+      // Recognition may already have stopped.
+    }
+    voiceChatRecognitionRef.current = null;
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function startVoiceRecognition() {
+    if (
+      !voiceChatActiveRef.current ||
+      voiceChatProcessingRef.current ||
+      voiceChatRecognitionRef.current ||
+      asking !== null
+    ) return;
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    const rec = new SpeechRec();
+    let transcript = "";
+    rec.lang = lang === "en" ? "en-US" : "ar-SA";
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => setVoiceChatListening(true);
+    rec.onresult = (event) => {
+      for (let i = event.resultIndex || 0; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) {
+          transcript += event.results[i][0]?.transcript || "";
+        }
+      }
+    };
+    rec.onerror = (event) => {
+      setVoiceChatListening(false);
+      if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
+        showNotice(
+          lang === "en"
+            ? "Microphone permission denied. Allow microphone access and start voice chat again."
+            : "تم رفض صلاحية الميكروفون. اسمح بالوصول للميكروفون ثم ابدأ المحادثة الصوتية مجدداً.",
+          "error"
+        );
+        stopVoiceChat();
+      } else if (event?.error !== "no-speech" && event?.error !== "aborted") {
+        showNotice(
+          lang === "en" ? "Voice chat microphone error. Please try again." : "حدث خطأ في ميكروفون المحادثة الصوتية. حاول مجدداً.",
+          "error"
+        );
+      }
+    };
+    rec.onend = async () => {
+      setVoiceChatListening(false);
+      if (voiceChatRecognitionRef.current === rec) voiceChatRecognitionRef.current = null;
+      const cleanTranscript = transcript.trim();
+      if (!cleanTranscript || !voiceChatActiveRef.current) return;
+
+      voiceChatProcessingRef.current = true;
+      try {
+        const answer = await ask("ask", cleanTranscript);
+        if (!voiceChatActiveRef.current) return;
+        if (!answer) {
+          voiceChatProcessingRef.current = false;
+          startVoiceRecognition();
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(answer);
+        utterance.lang = lang === "en" ? "en-US" : "ar-SA";
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        utterance.onstart = () => setVoiceChatSpeaking(true);
+        utterance.onend = () => {
+          setVoiceChatSpeaking(false);
+          voiceChatProcessingRef.current = false;
+          if (voiceChatActiveRef.current) startVoiceRecognition();
+        };
+        utterance.onerror = () => {
+          setVoiceChatSpeaking(false);
+          voiceChatProcessingRef.current = false;
+          if (voiceChatActiveRef.current) startVoiceRecognition();
+        };
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        voiceChatProcessingRef.current = false;
+        if (voiceChatActiveRef.current) startVoiceRecognition();
+      }
+    };
+
+    voiceChatRecognitionRef.current = rec;
+    try {
+      rec.start();
+    } catch {
+      voiceChatRecognitionRef.current = null;
+      setVoiceChatListening(false);
+      voiceChatProcessingRef.current = false;
+      showNotice(
+        lang === "en" ? "Could not start the microphone. Try again." : "تعذّر تشغيل الميكروفون. حاول مرة أخرى.",
+        "error"
+      );
+    }
+  }
+
+  function toggleVoiceChat() {
+    if (voiceChatActiveRef.current) {
+      stopVoiceChat();
+      return;
+    }
+    if (!speechSupported || !window.speechSynthesis) {
+      showNotice(
+        lang === "en"
+          ? "Voice chat requires speech recognition and speech synthesis. Use the latest Chrome or Edge."
+          : "المحادثة الصوتية تحتاج إلى دعم التعرّف على الكلام والنطق الصوتي. استخدم أحدث إصدار من Chrome أو Edge.",
+        "error"
+      );
+      return;
+    }
+    if (!selected) {
+      showNotice(lang === "en" ? "Upload or select a document first." : "ارفع مستنداً أو اختر مستنداً أولاً.", "error");
+      return;
+    }
+    voiceChatActiveRef.current = true;
+    voiceChatProcessingRef.current = false;
+    setVoiceChatActive(true);
+    showNotice(lang === "en" ? "Voice chat started. You can speak now." : "بدأت المحادثة الصوتية. يمكنك التحدث الآن.", "success");
+    startVoiceRecognition();
+  }
+
+  useEffect(() => {
+    return () => {
+      voiceChatActiveRef.current = false;
+      try {
+        voiceChatRecognitionRef.current?.stop();
+      } catch {
+        // Ignore teardown errors.
+      }
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (voiceChatActiveRef.current) stopVoiceChat();
+  }, [selectedId]);
+
   const lastAssistantId = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
       if (messages[i].role === "assistant" && !messages[i].streaming) {
@@ -289,6 +453,7 @@ export default function App() {
     uploadAbortRef.current?.abort();
     uploadAbortRef.current = null;
     recognitionRef.current?.stop();
+    stopVoiceChat();
     localStorage.removeItem("sd_token");
     setTokenState(null);
     setAuthToken(null);
@@ -851,6 +1016,7 @@ export default function App() {
     const controller = new AbortController();
     abortRef.current = controller;
     let receivedDone = false;
+    let answerText = "";
 
     try {
       const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -882,6 +1048,7 @@ export default function App() {
       await readSSEStream(response, (event, data) => {
         if (event === "token") {
           if (typeof data.content !== "string") return;
+          answerText += data.content;
           if (selectedIdRef.current === docId) {
             setMessages((prev) =>
               prev.map((m) =>
@@ -905,6 +1072,8 @@ export default function App() {
                 : u
             );
           }
+          const finalAssistant = [...(data.messages || [])].reverse().find((m) => m.role === "assistant");
+          if (finalAssistant?.content) answerText = finalAssistant.content;
           if (selectedIdRef.current === docId) {
             setMessages((prev) =>
               mergeMessages(
@@ -930,10 +1099,12 @@ export default function App() {
           (!expectedUserText || beforeLast.content === expectedUserText)
         ) {
           if (selectedIdRef.current === docId) setMessages(saved);
+          if (last?.content) answerText = last.content;
         } else {
           throw new Error("انقطع الاتصال قبل اكتمال الإجابة. حاول مرة أخرى.");
         }
       }
+      return answerText.trim();
     } catch (e) {
       if (e?.name === "AbortError") {
         if (selectedIdRef.current === docId) {
@@ -944,7 +1115,7 @@ export default function App() {
           );
           showNotice("تم إيقاف التوليد.", "success");
         }
-        return;
+        return null;
       }
 
       if (selectedIdRef.current === docId) {
@@ -954,6 +1125,7 @@ export default function App() {
         showNotice(extractErrorMessage(e), "error");
         if (restoreQuestionOnFail) setQuestion(restoreQuestionOnFail);
       }
+      return null;
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setAsking((current) => (current === docId ? null : current));
@@ -991,7 +1163,7 @@ export default function App() {
 
     if (mode === "ask" && overrideQuestion === null) setQuestion("");
 
-    await streamAnswer({
+    return await streamAnswer({
       endpoint: `/documents/${docId}/ask`,
       body: { question: cleanQ, mode },
       docId,
@@ -1914,11 +2086,31 @@ export default function App() {
                         type="button"
                         className={`mic-btn ${listening ? "active" : ""}`}
                         onClick={toggleVoiceInput}
-                        disabled={isAskingAny}
+                        disabled={isAskingAny || voiceChatActive}
                         title={listening ? t.voiceStop : t.voiceStart}
                         aria-label={listening ? t.voiceStop : t.voiceStart}
                       >
                         {listening ? <MicOff size={17} /> : <Mic size={17} />}
+                      </button>
+                    )}
+
+                    {speechSupported && !isAskingThisDoc && (
+                      <button
+                        type="button"
+                        className={`voice-chat-btn ${voiceChatActive ? "active" : ""}`}
+                        onClick={toggleVoiceChat}
+                        title={
+                          voiceChatActive
+                            ? (lang === "en" ? "End voice chat" : "إنهاء المحادثة الصوتية")
+                            : (lang === "en" ? "Start voice chat" : "بدء محادثة صوتية")
+                        }
+                        aria-label={
+                          voiceChatActive
+                            ? (lang === "en" ? "End voice chat" : "إنهاء المحادثة الصوتية")
+                            : (lang === "en" ? "Start voice chat" : "بدء محادثة صوتية")
+                        }
+                      >
+                        <AudioLines size={18} />
                       </button>
                     )}
 
