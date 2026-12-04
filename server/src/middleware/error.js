@@ -1,4 +1,4 @@
-import { reportError } from "../utils/logger.js";
+import { getSafeRequestPath, reportError } from "../utils/logger.js";
 
 // Central error handler. Details go to the structured log; the browser only gets safe messages.
 export function errorHandler(err, req, res, _next) {
@@ -6,7 +6,7 @@ export function errorHandler(err, req, res, _next) {
     reportError(err, {
       requestId: req?.requestId,
       method: req?.method,
-      path: req?.originalUrl
+      path: getSafeRequestPath(req)
     });
   }
 
