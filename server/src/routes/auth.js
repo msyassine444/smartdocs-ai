@@ -35,6 +35,7 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
 const isText = (v) => typeof v === "string";
 const bad = (res, message) => res.status(400).json({ message });
+const isNativeClient = (req) => req.get("X-Client-Type") === "native";
 const isEmailVerificationRequired = () => {
   if (!isEmailConfigured()) return false;
   if (process.env.REQUIRE_EMAIL_VERIFICATION === "false") return false;
@@ -138,6 +139,7 @@ router.post("/register", registerLimiter, async (req, res, next) => {
 
     issueSessionCookies(res, signToken(user));
     res.status(201).json({
+      ...(isNativeClient(req) ? { token: signToken(user) } : {}),
       user: await buildPublicUser(user, 0),
       verificationEmailSent: mailResult.sent
     });
@@ -183,7 +185,10 @@ router.post("/login", loginLimiter, async (req, res, next) => {
     user.storageBytesUsed = usage.totalBytes;
 
     issueSessionCookies(res, signToken(user));
-    res.json({ user: await buildPublicUser(user, usage.docCount) });
+    res.json({
+      ...(isNativeClient(req) ? { token: signToken(user) } : {}),
+      user: await buildPublicUser(user, usage.docCount)
+    });
   } catch (e) {
     next(e);
   }
@@ -215,6 +220,7 @@ router.post("/verify-email", async (req, res, next) => {
     issueSessionCookies(res, signToken(user));
     res.json({
       message: "تم تفعيل البريد الإلكتروني بنجاح.",
+      ...(isNativeClient(req) ? { token: signToken(user) } : {}),
       user: await buildPublicUser(user, docCount)
     });
   } catch (e) {
@@ -367,7 +373,10 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
 
     recordAudit({ category: "security", action: "password_changed", actor: user._id, ip: req.ip });
     issueSessionCookies(res, signToken(user));
-    res.json({ message: "تم تحديث كلمة المرور بنجاح وإبطال الجلسات الأخرى." });
+    res.json({
+      message: "تم تحديث كلمة المرور بنجاح وإبطال الجلسات الأخرى.",
+      ...(isNativeClient(req) ? { token: signToken(user) } : {})
+    });
   } catch (e) {
     next(e);
   }
