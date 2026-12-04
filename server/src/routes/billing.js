@@ -32,7 +32,7 @@ const router = Router();
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 function normalizeTargetPlan(rawPlan) {
-  return rawPlan === "business" ? "business" : "pro";
+  return rawPlan === "pro" || rawPlan === "business" ? rawPlan : null;
 }
 
 function makeInvoiceNumber() {
@@ -98,6 +98,7 @@ async function finalizeBlokbayPaymentPaid({ payment, blokbayData }) {
   if (!user) return { upgraded: false, payment };
 
   const targetPlan = normalizeTargetPlan(payment.plan);
+  if (!targetPlan) return { upgraded: false, payment };
   const now = Date.now();
   const baseTime =
     user.plan === targetPlan && user.proExpiresAt && new Date(user.proExpiresAt).getTime() > now
@@ -245,6 +246,7 @@ router.post("/blokbay/create-payment", requireAuth, async (req, res, next) => {
     }
 
     const targetPlan = normalizeTargetPlan(req.body?.planId);
+    if (!targetPlan) return res.status(400).json({ message: "الخطة المطلوبة غير صالحة." });
     const planLimits = await getPlanLimits(targetPlan);
     const amountUsd = planLimits.priceMonthly;
     if (amountUsd <= 0) {
@@ -399,7 +401,9 @@ router.post("/paypal/capture-order", requireAuth, async (req, res, next) => {
     }
 
     const orderId = typeof req.body?.orderId === "string" ? req.body.orderId.trim() : "";
-    if (!orderId) return res.status(400).json({ message: "معرّف طلب PayPal مطلوب." });
+    if (!orderId || orderId.length > 255 || !/^[A-Za-z0-9_-]+$/.test(orderId)) {
+      return res.status(400).json({ message: "معرّف طلب PayPal غير صالح." });
+    }
 
     const existing = await Payment.findOne({ provider: "paypal", externalId: orderId });
     if (existing) {
@@ -431,6 +435,7 @@ router.post("/paypal/capture-order", requireAuth, async (req, res, next) => {
     }
 
     const targetPlan = normalizeTargetPlan(customPlan);
+    if (!targetPlan) return res.status(400).json({ message: "الخطة المرتبطة بطلب الدفع غير صالحة." });
     const planLimits = await getPlanLimits(targetPlan);
     const captureItem = unit?.payments?.captures?.[0];
     const paidAmount = Number(captureItem?.amount?.value || 0);
@@ -627,7 +632,7 @@ export async function handleStripeWebhook(req, res) {
       const session = event.data.object;
       const userId = session.client_reference_id || session.metadata?.userId;
       const targetPlan = normalizeTargetPlan(session.metadata?.planId);
-      if (userId) {
+      if (userId && targetPlan) {
         await User.findByIdAndUpdate(userId, {
           plan: targetPlan,
           subscriptionStatus: "active",
