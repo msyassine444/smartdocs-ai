@@ -27,6 +27,7 @@ import {
   sendVerificationEmail
 } from "../utils/mailer.js";
 import { recordAudit } from "../utils/audit.js";
+import { issueSessionCookies, clearSessionCookies } from "../utils/session.js";
 
 const router = Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,7 +50,7 @@ const signToken = (user) =>
   jwt.sign(
     { userId: user._id, tv: Number(user.tokenVersion ?? 0) },
     process.env.JWT_SECRET,
-    { expiresIn: "7d", algorithm: "HS256" }
+    { expiresIn: "12h", algorithm: "HS256" }
   );
 
 export function publicUser(user, docCount = null, limits = null) {
@@ -135,8 +136,8 @@ router.post("/register", registerLimiter, async (req, res, next) => {
       });
     }
 
+    issueSessionCookies(res, signToken(user));
     res.status(201).json({
-      token: signToken(user),
       user: await buildPublicUser(user, 0),
       verificationEmailSent: mailResult.sent
     });
@@ -181,7 +182,8 @@ router.post("/login", loginLimiter, async (req, res, next) => {
     const usage = await syncUserStorageBytes(user._id);
     user.storageBytesUsed = usage.totalBytes;
 
-    res.json({ token: signToken(user), user: await buildPublicUser(user, usage.docCount) });
+    issueSessionCookies(res, signToken(user));
+    res.json({ user: await buildPublicUser(user, usage.docCount) });
   } catch (e) {
     next(e);
   }
@@ -210,9 +212,9 @@ router.post("/verify-email", async (req, res, next) => {
     recordAudit({ category: "auth", action: "user_email_verified", actor: user._id, ip: req.ip });
 
     const docCount = await Document.countDocuments({ owner: user._id });
+    issueSessionCookies(res, signToken(user));
     res.json({
       message: "تم تفعيل البريد الإلكتروني بنجاح.",
-      token: signToken(user),
       user: await buildPublicUser(user, docCount)
     });
   } catch (e) {
@@ -302,6 +304,11 @@ router.post("/reset-password", forgotLimiter, async (req, res, next) => {
   }
 });
 
+router.post("/logout", (_req, res) => {
+  clearSessionCookies(res);
+  res.status(204).end();
+});
+
 router.get("/me", requireAuth, async (req, res, next) => {
   try {
     const [user, usage] = await Promise.all([
@@ -359,10 +366,8 @@ router.post("/change-password", requireAuth, async (req, res, next) => {
     await user.save();
 
     recordAudit({ category: "security", action: "password_changed", actor: user._id, ip: req.ip });
-    res.json({
-      message: "تم تحديث كلمة المرور بنجاح وإبطال الجلسات الأخرى.",
-      token: signToken(user)
-    });
+    issueSessionCookies(res, signToken(user));
+    res.json({ message: "تم تحديث كلمة المرور بنجاح وإبطال الجلسات الأخرى." });
   } catch (e) {
     next(e);
   }
