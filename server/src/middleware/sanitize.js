@@ -1,5 +1,5 @@
 /**
- * Strip keys starting with "$" or containing "." from incoming objects to prevent NoSQL injection.
+ * Strip NoSQL operators, dotted paths, and prototype-pollution keys from incoming objects.
  */
 export function sanitizeObject(value) {
   if (Array.isArray(value)) {
