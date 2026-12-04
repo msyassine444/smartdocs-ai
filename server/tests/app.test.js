@@ -256,3 +256,50 @@ test("Blokbay webhook endpoint verifies HMAC-SHA256 signature and responds to pi
     else process.env.JWT_SECRET = prevJwt;
   }
 });
+
+test("production redirects external HTTP requests to the configured HTTPS origin", async () => {
+  const previous = {
+    NODE_ENV: process.env.NODE_ENV,
+    TRUST_PROXY: process.env.TRUST_PROXY,
+    APP_URL: process.env.APP_URL,
+    RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL
+  };
+  process.env.NODE_ENV = "production";
+  process.env.TRUST_PROXY = "1";
+  process.env.APP_URL = "https://smartdocs.example";
+  delete process.env.RENDER_EXTERNAL_URL;
+
+  try {
+    await withServer(async (baseUrl) => {
+      const redirectRes = await fetch(`${baseUrl}/api/billing/plans?source=http`, {
+        redirect: "manual",
+        headers: {
+          "X-Forwarded-Proto": "http",
+          "X-Forwarded-For": "203.0.113.10"
+        }
+      });
+      assert.equal(redirectRes.status, 308);
+      assert.equal(
+        redirectRes.headers.get("location"),
+        "https://smartdocs.example/api/billing/plans?source=http"
+      );
+
+      const secureRes = await fetch(`${baseUrl}/api/billing/plans`, {
+        headers: {
+          "X-Forwarded-Proto": "https",
+          "X-Forwarded-For": "203.0.113.10"
+        }
+      });
+      assert.equal(secureRes.status, 200);
+
+      const localHealthRes = await fetch(`${baseUrl}/api/health`);
+      assert.equal(localHealthRes.status, 503);
+    });
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
